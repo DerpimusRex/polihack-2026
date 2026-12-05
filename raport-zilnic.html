@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PetCopilot Telemetry — Raport zilnic local</title>
+  <style>
+    :root { --bg: #0b0f19; --card: #131a2a; --border: #23304d; --text: #f1f5f9; --muted: #94a3b8; --blue: #38bdf8; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 20px; min-height: 100vh; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+    .brand h1 { font-size: 1.4rem; letter-spacing: 0.4px; }
+    .brand span { color: var(--blue); }
+    .brand p { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+    .controls, .report-controls, .report-consent { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .badge { padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #1e293b; border: 1px solid var(--border); color: var(--muted); }
+    .badge.live { color: #10b981; border-color: #10b981; background: rgba(16, 185, 129, 0.12); }
+    button { background: var(--blue); color: #06121e; border: none; padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.55; }
+    button.secondary { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+    button.danger { background: rgba(239, 68, 68, 0.16); color: #fecaca; border: 1px solid #ef4444; }
+    .page-link { color: var(--blue); font-size: 0.85rem; font-weight: 600; text-decoration: none; }
+    .page-link:hover { text-decoration: underline; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .card-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 10px; }
+    .sub-value { color: var(--muted); font-size: 0.88rem; margin-top: 8px; }
+    .report-controls, .report-consent { margin-top: 12px; }
+    .report-consent label { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+    .report-consent input { accent-color: var(--blue); }
+    .report-controls select { background: #1e293b; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .report-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
+    .report-metric { background: #0d1322; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    .report-metric span { display: block; color: var(--muted); font-size: 0.8rem; margin-bottom: 4px; }
+    .report-metric strong { font-size: 1.15rem; }
+    .report-note { color: var(--muted); font-size: 0.82rem; margin-top: 10px; }
+    footer { margin-top: 14px; color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Pet<span>Copilot</span> Telemetry</h1>
+      <p>Raport zilnic local al turelor și evenimentelor observate</p>
+    </div>
+    <div class="controls">
+      <span id="connBadge" class="badge">AȘTEPTARE ESP32</span>
+      <span id="latencyBadge" class="badge">Așteaptă date</span>
+      <button id="connectBtn" onclick="connectSerial()">Connect ESP32 (USB)</button>
+      <a class="page-link" href="index.html">Pagina de prezentare</a>
+    </div>
+  </header>
+  <main>
+    <section class="card daily-report" aria-labelledby="dailyReportTitle">
+    <h2 class="card-title" id="dailyReportTitle">Raport zilnic local</h2>
+    <div class="report-controls">
+      <label for="reportProfileSelect">Profil:</label>
+      <select id="reportProfileSelect"></select>
+      <button id="addProfileBtn" class="secondary" type="button">Adaugă profil</button>
+      <button id="deleteProfileBtn" class="danger" type="button">Șterge profilul</button>
+    </div>
+    <p class="report-note">Profilurile sunt anonime și locale. Ștergerea unui profil elimină definitiv rapoartele lui; trebuie să rămână cel puțin un profil.</p>
+    <div class="report-consent">
+      <label><input id="reportConsent" type="checkbox" /> Activează salvarea locală pentru profilul selectat</label>
+    </div>
+    <p class="sub-value" id="reportStatus">Colectarea este oprită până la acordul explicit.</p>
+    <div class="report-controls">
+      <label for="reportDateSelect">Ziua raportului:</label>
+      <select id="reportDateSelect"></select>
+      <button id="downloadReportBtn" type="button">Descarcă JSON</button>
+      <button id="clearReportsBtn" class="secondary" type="button">Șterge rapoartele locale</button>
+    </div>
+    <div class="report-metrics">
+      <div class="report-metric"><span>Mostre înregistrate</span><strong id="reportSamples">0</strong></div>
+      <div class="report-metric"><span>Episoade de alertă</span><strong id="reportAlerts">0</strong></div>
+      <div class="report-metric"><span>Impacturi posibile</span><strong id="reportImpacts">0</strong></div>
+      <div class="report-metric"><span>Aderență medie</span><strong id="reportAverageMu">--</strong></div>
+      <div class="report-metric"><span>Viteză GPS medie</span><strong id="reportAverageSpeed">--</strong></div>
+    </div>
+    <p class="sub-value" id="discountStatus">Scorul pentru reducere nu este calculat.</p>
+    <p class="report-note">Datele rămân în acest browser și se exportă manual. Impacturile peste pragul inițial de 3 g nu confirmă un accident; pragul necesită calibrare, iar scorul reducerii se stabilește ulterior.</p>
+  </section>
+  </main>
+  <footer>
+    <div>Raport local: datele se colectează numai cât timp ESP32 este conectat la această pagină.</div>
+    <div>Zero Cloud • Zero Trafic GSM</div>
+  </footer>
+  <script>
+    const reportStoragePrefix = 'edgegrip.daily-report.';
+    const reportProfilesKey = 'edgegrip.report-profiles';
+    const activeReportProfileKey = 'edgegrip.active-report-profile';
+    const legacyReportConsentKey = 'edgegrip.daily-report-consent';
+    const impactCooldownMs = 30000;
+    const alertFollowUpDelayMs = 5000;
+    const alertFollowUpWindowMs = 3000;
+    const reportConsentInput = document.getElementById('reportConsent');
+    const reportDateSelect = document.getElementById('reportDateSelect');
+    const reportProfileSelect = document.getElementById('reportProfileSelect');
+    const addProfileButton = document.getElementById('addProfileBtn');
+    const deleteProfileButton = document.getElementById('deleteProfileBtn');
+    let profiles = [{ id: 'rider-1', label: 'Utilizator 1' }];
+    let activeProfile = profiles[0];
+    let isConnected = false;
+    let reportConsent = false;
+    let reportStorageError = null;
+    let selectedReportDate = getLocalDateKey(new Date());
+    let dailyReport = createDailyReport(selectedReportDate);
+    let lastReportPersistAt = 0;
+
+    function getLocalDateKey(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function getReportStorageKey(date, profileId) {
+      return `${reportStoragePrefix}${profileId}.${date}`;
+    }
+
+    function getReportConsentKey(profileId) {
+      return `edgegrip.daily-report-consent.${profileId}`;
+    }
+
+    function createDailyReport(date) {
+      return {
+        schemaVersion: 1,
+        profileId: activeProfile.id,
+        profileLabel: activeProfile.label,
+        date,
+        sampleCount: 0,
+        firstSampleAt: null,
+        lastSampleAt: null,
+        muTotal: 0,
+        minMu: null,
+        alertSamples: 0,
+        alertEvents: [],
+        impactEvents: [],
+        gpsSpeedTotal: 0,
+        gpsSpeedSamples: 0,
+        maxGpsSpeed: null,
+        lastAlertActive: false,
+        lastImpactAtMs: 0
+      };
+    }
+
+    function loadDailyReport(date) {
+      const stored = localStorage.getItem(getReportStorageKey(date, activeProfile.id));
+      if (stored === null) return createDailyReport(date);
+
+      const report = JSON.parse(stored);
+      if (
+        report.schemaVersion !== 1 ||
+        report.profileId !== activeProfile.id ||
+        report.date !== date ||
+        !Number.isFinite(report.sampleCount) ||
+        !Array.isArray(report.alertEvents) ||
+        !Array.isArray(report.impactEvents)
+      ) {
+        throw new Error(`Raportul local pentru ${date} nu are un format valid.`);
+      }
+      return report;
+    }
+
+    function populateProfileOptions() {
+      reportProfileSelect.textContent = '';
+      profiles.forEach((profile) => {
+        const option = document.createElement('option');
+        option.value = profile.id;
+        option.textContent = profile.label;
+        reportProfileSelect.appendChild(option);
+      });
+      reportProfileSelect.value = activeProfile.id;
+      reportProfileSelect.disabled = isConnected;
+      addProfileButton.disabled = isConnected;
+      deleteProfileButton.disabled = isConnected || profiles.length <= 1;
+    }
+
+    function loadProfiles() {
+      const stored = localStorage.getItem(reportProfilesKey);
+      if (stored !== null) {
+        const savedProfiles = JSON.parse(stored);
+        const uniqueIds = Array.isArray(savedProfiles) &&
+          new Set(savedProfiles.map((profile) => profile && profile.id)).size === savedProfiles.length;
+        const validProfiles = Array.isArray(savedProfiles) &&
+          savedProfiles.length > 0 &&
+          uniqueIds &&
+          savedProfiles.every((profile) =>
+            profile &&
+            /^rider-\d+$/.test(profile.id) &&
+            typeof profile.label === 'string' &&
+            profile.label.length > 0
+          );
+        if (!validProfiles) throw new Error('Lista profilurilor locale nu este validă.');
+        profiles = savedProfiles;
+      } else {
+        localStorage.setItem(reportProfilesKey, JSON.stringify(profiles));
+      }
+
+      const savedProfileId = localStorage.getItem(activeReportProfileKey);
+      activeProfile = profiles.find((profile) => profile.id === savedProfileId) || profiles[0];
+      if (savedProfileId === null) {
+        localStorage.setItem(activeReportProfileKey, activeProfile.id);
+      }
+      populateProfileOptions();
+    }
+
+    function migrateLegacyReports() {
+      const defaultProfile = profiles.find((profile) => profile.id === 'rider-1') || profiles[0];
+      const legacyConsent = localStorage.getItem(legacyReportConsentKey);
+      const profileConsentKey = getReportConsentKey(defaultProfile.id);
+      if (legacyConsent !== null) {
+        if (localStorage.getItem(profileConsentKey) === null) {
+          localStorage.setItem(profileConsentKey, legacyConsent);
+        }
+        localStorage.removeItem(legacyReportConsentKey);
+      }
+
+      const legacyKeys = [];
+      for (let index = 0; index < localStorage.length; index++) {
+        const key = localStorage.key(index);
+        if (key && key.startsWith(reportStoragePrefix)) {
+          const suffix = key.slice(reportStoragePrefix.length);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(suffix)) legacyKeys.push(key);
+        }
+      }
+
+      legacyKeys.forEach((key) => {
+        const date = key.slice(reportStoragePrefix.length);
+        const destinationKey = getReportStorageKey(date, defaultProfile.id);
+        if (localStorage.getItem(destinationKey) === null) {
+          const report = JSON.parse(localStorage.getItem(key));
+          if (report.schemaVersion !== 1 || report.date !== date) {
+            throw new Error(`Raportul vechi pentru ${date} nu poate fi migrat.`);
+          }
+          report.profileId = defaultProfile.id;
+          report.profileLabel = defaultProfile.label;
+          localStorage.setItem(destinationKey, JSON.stringify(report));
+        }
+        localStorage.removeItem(key);
+      });
+    }
+
+    function listReportDates() {
+      const dates = new Set([getLocalDateKey(new Date())]);
+      const profilePrefix = `${reportStoragePrefix}${activeProfile.id}.`;
+      for (let index = 0; index < localStorage.length; index++) {
+        const key = localStorage.key(index);
+        if (key && key.startsWith(profilePrefix)) {
+          dates.add(key.slice(profilePrefix.length));
+        }
+      }
+      return Array.from(dates).sort().reverse();
+    }
+
+    function updateReportDateOptions(preferredDate) {
+      const dates = listReportDates();
+      const selectedDate = preferredDate || selectedReportDate;
+      if (!dates.includes(selectedDate)) dates.unshift(selectedDate);
+
+      reportDateSelect.textContent = '';
+      dates.forEach((date) => {
+        const option = document.createElement('option');
+        option.value = date;
+        option.textContent = date;
+        reportDateSelect.appendChild(option);
+      });
+
+      selectedReportDate = selectedDate;
+      reportDateSelect.value = selectedDate;
+    }
+
+    function refreshReportStatus() {
+      const status = document.getElementById('reportStatus');
+      if (reportStorageError) {
+        status.textContent = reportStorageError;
+      } else if (reportConsent) {
+        status.textContent = 'Colectare activă cu acordul tău; datele se salvează doar în acest browser.';
+      } else {
+        status.textContent = 'Colectarea este oprită până la acordul explicit.';
+      }
+    }
+
+    function renderDailyReport() {
+      let report;
+      try {
+        report = selectedReportDate === dailyReport.date
+          ? dailyReport
+          : loadDailyReport(selectedReportDate);
+      } catch (error) {
+        reportStorageError = 'Raportul local nu a putut fi citit. Verifică stocarea browserului.';
+        console.error('Eroare la citirea raportului zilnic:', error);
+        refreshReportStatus();
+        return;
+      }
+
+      document.getElementById('reportSamples').textContent = report.sampleCount;
+      document.getElementById('reportAlerts').textContent = report.alertEvents.length;
+      document.getElementById('reportImpacts').textContent = report.impactEvents.length;
+      document.getElementById('reportAverageMu').textContent = report.sampleCount
+        ? (report.muTotal / report.sampleCount).toFixed(2)
+        : '--';
+      document.getElementById('reportAverageSpeed').textContent = report.gpsSpeedSamples
+        ? `${(report.gpsSpeedTotal / report.gpsSpeedSamples).toFixed(1)} km/h`
+        : '--';
+      document.getElementById('discountStatus').textContent =
+        'Scorul pentru reducere nu este calculat; sunt înregistrate doar date observabile.';
+      refreshReportStatus();
+    }
+
+    function persistDailyReport(force) {
+      if (!reportConsent) return;
+      const now = Date.now();
+      if (!force && now - lastReportPersistAt < 1000) return;
+
+      try {
+        localStorage.setItem(
+          getReportStorageKey(dailyReport.date, activeProfile.id),
+          JSON.stringify(dailyReport)
+        );
+        lastReportPersistAt = now;
+        reportStorageError = null;
+      } catch (error) {
+        reportStorageError = 'Nu s-a putut salva raportul local. Exportă-l înainte de a închide pagina.';
+        console.error('Eroare la salvarea raportului zilnic:', error);
+      }
+      refreshReportStatus();
+    }
+
+    function recordDailyTelemetry(sample) {
+      if (!reportConsent) return;
+
+      const today = getLocalDateKey(new Date());
+      if (dailyReport.date !== today) {
+        persistDailyReport(true);
+        const previousDate = dailyReport.date;
+        try {
+          dailyReport = loadDailyReport(today);
+          lastReportPersistAt = 0;
+          updateReportDateOptions(
+            selectedReportDate === previousDate ? today : selectedReportDate
+          );
+        } catch (error) {
+          reportStorageError = 'Nu s-a putut deschide raportul noii zile.';
+          console.error('Eroare la inițializarea raportului zilnic:', error);
+          dailyReport = createDailyReport(today);
+        }
+      }
+
+      const now = Date.now();
+      const timestamp = new Date(now).toISOString();
+      const report = dailyReport;
+      const alertActive = sample.alert === 1;
+      let eventAdded = false;
+
+      report.sampleCount++;
+      report.firstSampleAt = report.firstSampleAt || timestamp;
+      report.lastSampleAt = timestamp;
+      report.muTotal += sample.mu;
+      report.minMu = report.minMu === null
+        ? sample.mu
+        : Math.min(report.minMu, sample.mu);
+
+      if (sample.gpsValid) {
+        report.gpsSpeedTotal += sample.speedKmh;
+        report.gpsSpeedSamples++;
+        report.maxGpsSpeed = report.maxGpsSpeed === null
+          ? sample.speedKmh
+          : Math.max(report.maxGpsSpeed, sample.speedKmh);
+      }
+
+      if (alertActive) {
+        report.alertSamples++;
+        if (!report.lastAlertActive) {
+          report.alertEvents.push({
+            timestamp,
+            surface: sample.surface,
+            mu: sample.mu,
+            roll: sample.roll,
+            speedAtAlertKmh: sample.gpsValid ? sample.speedKmh : null,
+            speedAfter5sKmh: null,
+            followUpAt: null,
+            followUpCompleted: false,
+            followUpDueAtMs: now + alertFollowUpDelayMs,
+            followUpDeadlineAtMs: now + alertFollowUpDelayMs + alertFollowUpWindowMs
+          });
+          eventAdded = true;
+        }
+      }
+      report.lastAlertActive = alertActive;
+
+      report.alertEvents.forEach((event) => {
+        if (event.followUpCompleted || now < event.followUpDueAtMs) return;
+        if (sample.gpsValid) {
+          event.speedAfter5sKmh = sample.speedKmh;
+          event.followUpAt = timestamp;
+          event.followUpCompleted = true;
+        } else if (now > event.followUpDeadlineAtMs) {
+          event.followUpAt = timestamp;
+          event.followUpCompleted = true;
+        }
+      });
+
+      if (
+        sample.impact === 1 &&
+        now - report.lastImpactAtMs >= impactCooldownMs
+      ) {
+        report.impactEvents.push({
+          timestamp,
+          peakG: sample.impactG,
+          surface: sample.surface,
+          mu: sample.mu,
+          speedKmh: sample.gpsValid ? sample.speedKmh : null
+        });
+        report.lastImpactAtMs = now;
+        eventAdded = true;
+      }
+
+      persistDailyReport(eventAdded);
+      if (selectedReportDate === report.date) renderDailyReport();
+    }
+
+    function exportDailyReport() {
+      let report;
+      try {
+        report = selectedReportDate === dailyReport.date
+          ? dailyReport
+          : loadDailyReport(selectedReportDate);
+      } catch (error) {
+        reportStorageError = 'Raportul selectat nu a putut fi exportat.';
+        console.error('Eroare la pregătirea raportului:', error);
+        refreshReportStatus();
+        return;
+      }
+
+      const exportData = {
+        schemaVersion: 1,
+        profile: {
+          id: report.profileId,
+          label: report.profileLabel
+        },
+        date: report.date,
+        generatedAt: new Date().toISOString(),
+        summary: {
+          sampleCount: report.sampleCount,
+          firstSampleAt: report.firstSampleAt,
+          lastSampleAt: report.lastSampleAt,
+          averageEstimatedMu: report.sampleCount
+            ? Number((report.muTotal / report.sampleCount).toFixed(3))
+            : null,
+          minimumEstimatedMu: report.minMu,
+          alertEpisodes: report.alertEvents.length,
+          alertSamples: report.alertSamples,
+          possibleImpactEvents: report.impactEvents.length,
+          averageGpsSpeedKmh: report.gpsSpeedSamples
+            ? Number((report.gpsSpeedTotal / report.gpsSpeedSamples).toFixed(2))
+            : null,
+          maximumGpsSpeedKmh: report.maxGpsSpeed
+        },
+        events: {
+          alerts: report.alertEvents.map((event) => ({
+            timestamp: event.timestamp,
+            surface: event.surface,
+            mu: event.mu,
+            roll: event.roll,
+            speedAtAlertKmh: event.speedAtAlertKmh,
+            speedAfter5sKmh: event.speedAfter5sKmh,
+            followUpAt: event.followUpAt
+          })),
+          possibleImpacts: report.impactEvents
+        },
+        discountAssessment: {
+          status: 'not_calculated',
+          score: null
+        },
+        privacy: {
+          storedLocally: true,
+          sentToServer: false,
+          preciseGpsCoordinatesCollected: false
+        },
+        notes: [
+          'Impacturile detectate sunt evenimente posibile, nu accidente confirmate.',
+          'Viteza după alertă este un indicator brut; nu se interpretează automat ca respectare a instrucțiunilor.',
+          'Pragul IMU pentru impact necesită calibrare pe bicicletă.'
+        ]
+      };
+
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], {
+        type: 'application/json'
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `petcopilot-report-${report.date}.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function clearDailyReports() {
+      if (!confirm(`Ștergi rapoartele locale pentru ${activeProfile.label}?`)) return;
+
+      try {
+        const keys = [];
+        const profilePrefix = `${reportStoragePrefix}${activeProfile.id}.`;
+        for (let index = 0; index < localStorage.length; index++) {
+          const key = localStorage.key(index);
+          if (key && key.startsWith(profilePrefix)) keys.push(key);
+        }
+        keys.forEach((key) => localStorage.removeItem(key));
+        dailyReport = createDailyReport(getLocalDateKey(new Date()));
+        selectedReportDate = dailyReport.date;
+        lastReportPersistAt = 0;
+        reportStorageError = null;
+        updateReportDateOptions(selectedReportDate);
+        renderDailyReport();
+      } catch (error) {
+        reportStorageError = 'Nu s-au putut șterge toate rapoartele locale.';
+        console.error('Eroare la ștergerea rapoartelor:', error);
+        refreshReportStatus();
+      }
+    }
+
+    function initializeDailyReports() {
+      reportConsentInput.checked = false;
+      try {
+        loadProfiles();
+        migrateLegacyReports();
+        reportConsent = localStorage.getItem(getReportConsentKey(activeProfile.id)) === 'true';
+        dailyReport = loadDailyReport(getLocalDateKey(new Date()));
+        selectedReportDate = dailyReport.date;
+        reportConsentInput.checked = reportConsent;
+        updateReportDateOptions(selectedReportDate);
+      } catch (error) {
+        reportStorageError = 'Stocarea locală nu este disponibilă; datele nu vor persista după închiderea paginii.';
+        console.error('Eroare la inițializarea rapoartelor locale:', error);
+      }
+      renderDailyReport();
+    }
+
+    reportConsentInput.addEventListener('change', () => {
+      reportConsent = reportConsentInput.checked;
+      try {
+        localStorage.setItem(
+          getReportConsentKey(activeProfile.id),
+          reportConsent ? 'true' : 'false'
+        );
+        reportStorageError = null;
+      } catch (error) {
+        reportStorageError = 'Preferința nu poate fi salvată; jurnalul va rămâne doar în memorie.';
+        console.error('Eroare la salvarea consimțământului:', error);
+      }
+      refreshReportStatus();
+    });
+
+    reportProfileSelect.addEventListener('change', () => {
+      if (isConnected) {
+        reportProfileSelect.value = activeProfile.id;
+        return;
+      }
+
+      const nextProfile = profiles.find((profile) => profile.id === reportProfileSelect.value);
+      if (!nextProfile) {
+        reportProfileSelect.value = activeProfile.id;
+        return;
+      }
+
+      persistDailyReport(true);
+      activeProfile = nextProfile;
+      try {
+        localStorage.setItem(activeReportProfileKey, activeProfile.id);
+        reportConsent = localStorage.getItem(getReportConsentKey(activeProfile.id)) === 'true';
+        dailyReport = loadDailyReport(getLocalDateKey(new Date()));
+        selectedReportDate = dailyReport.date;
+        lastReportPersistAt = 0;
+        reportStorageError = null;
+        reportConsentInput.checked = reportConsent;
+        updateReportDateOptions(selectedReportDate);
+      } catch (error) {
+        reportStorageError = 'Nu s-a putut încărca raportul profilului selectat.';
+        console.error('Eroare la schimbarea profilului:', error);
+        dailyReport = createDailyReport(getLocalDateKey(new Date()));
+        selectedReportDate = dailyReport.date;
+        reportConsent = false;
+        reportConsentInput.checked = false;
+      }
+      renderDailyReport();
+    });
+
+    addProfileButton.addEventListener('click', () => {
+      if (isConnected) return;
+
+      persistDailyReport(true);
+      const nextNumber = profiles.reduce((largest, profile) => {
+        const number = Number(profile.id.slice('rider-'.length));
+        return Math.max(largest, number);
+      }, 0) + 1;
+      const profile = {
+        id: `rider-${nextNumber}`,
+        label: `Utilizator ${nextNumber}`
+      };
+
+      try {
+        const updatedProfiles = [...profiles, profile];
+        localStorage.setItem(reportProfilesKey, JSON.stringify(updatedProfiles));
+        profiles = updatedProfiles;
+        activeProfile = profile;
+        reportConsent = false;
+        reportConsentInput.checked = false;
+        dailyReport = createDailyReport(getLocalDateKey(new Date()));
+        selectedReportDate = dailyReport.date;
+        lastReportPersistAt = 0;
+        reportStorageError = null;
+        populateProfileOptions();
+        updateReportDateOptions(selectedReportDate);
+        renderDailyReport();
+      } catch (error) {
+        reportStorageError = 'Nu s-a putut salva profilul local.';
+        console.error('Eroare la crearea profilului:', error);
+        refreshReportStatus();
+        return;
+      }
+
+      try {
+        localStorage.setItem(activeReportProfileKey, profile.id);
+      } catch (error) {
+        reportStorageError = 'Profilul este activ doar până la închiderea paginii.';
+        console.error('Eroare la salvarea profilului activ:', error);
+        refreshReportStatus();
+      }
+    });
+
+    deleteProfileButton.addEventListener('click', () => {
+      if (isConnected || profiles.length <= 1) return;
+      if (!confirm(`Ștergi profilul ${activeProfile.label} și toate rapoartele lui locale? Acțiunea nu poate fi anulată.`)) return;
+
+      const deletedProfile = activeProfile;
+      const nextProfiles = profiles.filter((profile) => profile.id !== deletedProfile.id);
+      const nextActiveProfile = nextProfiles[0];
+      const reportPrefix = `${reportStoragePrefix}${deletedProfile.id}.`;
+      const reportKeys = [];
+
+      for (let index = 0; index < localStorage.length; index++) {
+        const key = localStorage.key(index);
+        if (key && key.startsWith(reportPrefix)) reportKeys.push(key);
+      }
+
+      try {
+        reportKeys.forEach((key) => localStorage.removeItem(key));
+        localStorage.removeItem(getReportConsentKey(deletedProfile.id));
+        localStorage.setItem(reportProfilesKey, JSON.stringify(nextProfiles));
+        localStorage.setItem(activeReportProfileKey, nextActiveProfile.id);
+
+        profiles = nextProfiles;
+        activeProfile = nextActiveProfile;
+        reportConsent = localStorage.getItem(getReportConsentKey(activeProfile.id)) === 'true';
+        reportConsentInput.checked = reportConsent;
+        dailyReport = loadDailyReport(getLocalDateKey(new Date()));
+        selectedReportDate = dailyReport.date;
+        lastReportPersistAt = 0;
+        reportStorageError = null;
+        populateProfileOptions();
+        updateReportDateOptions(selectedReportDate);
+        renderDailyReport();
+      } catch (error) {
+        reportStorageError = 'Profilul sau unele rapoarte locale nu au putut fi șterse complet.';
+        console.error('Eroare la ștergerea profilului:', error);
+        refreshReportStatus();
+      }
+    });
+
+    reportDateSelect.addEventListener('change', () => {
+      selectedReportDate = reportDateSelect.value;
+      renderDailyReport();
+    });
+
+    document.getElementById('downloadReportBtn').addEventListener('click', exportDailyReport);
+    document.getElementById('clearReportsBtn').addEventListener('click', clearDailyReports);
+    window.addEventListener('pagehide', () => persistDailyReport(true));
+
+    // Actualizează toate elementele vizuale pe baza pachetului JSON primit
+    function updateDashboard(data) {
+      recordDailyTelemetry({
+        mu: Number(data.mu ?? 0.84),
+        surface: data.surface || 'DRY_ASPHALT',
+        roll: Number(data.roll ?? 0),
+        speedKmh: Number(data.speed ?? 0),
+        gpsValid: data.gpsValid === true || Number(data.gpsValid) === 1,
+        impactG: Number(data.impactG ?? 0),
+        impact: Number(data.impact ?? 0),
+        alert: Number(data.alert ?? 0)
+      });
+    }
+    // Conexiune USB Web Serial cu ESP32
+    async function connectSerial() {
+      if (isConnected) return;
+      if (!('serial' in navigator)) {
+        alert('Folosește Google Chrome sau Microsoft Edge pentru conexiunea USB cu ESP32.');
+        return;
+      }
+
+      try {
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        isConnected = true;
+        populateProfileOptions();
+
+        const badge = document.getElementById('connBadge');
+        badge.textContent = 'LIVE USB (ESP32)';
+        badge.classList.add('live');
+        const connectButton = document.getElementById('connectBtn');
+        connectButton.textContent = 'Conectat ✓';
+        connectButton.disabled = true;
+
+        const textDecoder = new TextDecoderStream();
+        port.readable.pipeTo(textDecoder.writable);
+        const reader = textDecoder.readable.getReader();
+
+        let buffer = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += value;
+          const lines = buffer.split('\n');
+          buffer = lines.pop();
+ 
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+              try {
+                const json = JSON.parse(trimmed);
+                updateDashboard(json);
+              } catch (e) {
+                // Ignoră liniile incomplete la conectare
+              }
+            }
+          }
+        }
+      } catch (err) {
+        console.error('Eroare Serial:', err);
+      } finally {
+        isConnected = false;
+        populateProfileOptions();
+        const badge = document.getElementById('connBadge');
+        badge.textContent = 'ESP32 deconectat';
+        badge.classList.remove('live');
+        const connectButton = document.getElementById('connectBtn');
+        connectButton.textContent = 'Connect ESP32 (USB)';
+        connectButton.disabled = false;
+      }
+    }
+
+    initializeDailyReports();
+  </script>
+</body>
+</html>
