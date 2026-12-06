@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """
-Petcupilot — TinyML Shallow Random Forest Trainer, Honest GroupKFold Validator,
+pet.q — TinyML Shallow Random Forest Trainer, GroupKFold Validator,
 and Zero-Dependency Pure-C Header Exporter (`firmware/petcupilot/model_rf.h`).
 
-Works 100% out-of-the-box with Python 3 standard library ONLY (no pip install
-required at the hackathon!), and automatically uses scikit-learn if installed.
+Uses Python 3 standard library only (zero external runtime dependencies).
 
 Usage:
-  python3 ml/train_and_export.py --data-dir ./rides
+  python3 ml/train_and_export.py --data-dir ml/rides
 """
 
 import argparse
@@ -269,7 +268,7 @@ def load_ride_csvs(data_dir: str, binary_risk: bool = False) -> Tuple[List[List[
                 dropped_quiet_harsh = len(file_windows) - len(active_harsh)
                 file_windows = active_harsh
             elif len(file_windows) > 4:
-                # Fallback for very gentle toy-wheel tests: keep top 40% maneuver-energy windows
+                # Fallback for gentler testbed clips: keep top 40% maneuver-energy windows
                 ranked = sorted(file_windows, key=lambda w: w[0][8] + 0.004 * w[0][10], reverse=True)
                 keep_n = max(3, int(round(0.4 * len(ranked))))
                 dropped_quiet_harsh = len(file_windows) - keep_n
@@ -691,14 +690,14 @@ def write_validation_report(
     fast_vib_refs: List[float],
 ) -> None:
     md = [
-        "# Petcupilot — Honest TinyML Validation Report",
+        "# pet.q — TinyML Validation Report",
         "",
         f"- **Total active 1.0s windows (200 Hz):** `{n_windows}` across `{n_rides}` independent `/ride_XXX.csv` files",
         f"- **Class distribution:** `{json.dumps(class_dist)}`",
         f"- **Calibrated Fast-Roll Vibration References (85th pct):** "
         f"`SMOOTH={fast_vib_refs[0]:.3f}g`, `COBBLESTONES={fast_vib_refs[1]:.3f}g`, `ROUGH={fast_vib_refs[2]:.3f}g`",
         "",
-        "## 1. Speed-Invariance Proof (GroupKFold by Ride File — Zero Window Leakage)",
+        "## 1. Speed-Invariance Validation (GroupKFold by Ride File — Zero Window Leakage)",
         "",
         "| Model | Accuracy | Macro-F1 | Notes |",
         "| :--- | :---: | :---: | :--- |",
@@ -706,7 +705,7 @@ def write_validation_report(
     ]
     if rf_metrics:
         md.append(
-            f"| **Petcupilot Normalized Shallow RF (30 trees, depth 5)** | **`{rf_metrics['accuracy']:.3f}`** | **`{rf_metrics['macro_f1']:.3f}`** | Dimensionless band ratios + kurtosis + gravity-aligned maneuvers |"
+            f"| **pet.q Normalized Shallow RF (35 trees, depth 4)** | **`{rf_metrics['accuracy']:.3f}`** | **`{rf_metrics['macro_f1']:.3f}`** | Dimensionless band ratios + kurtosis + gravity-aligned maneuvers |"
         )
         md += [
             "",
@@ -749,7 +748,7 @@ def write_validation_report(
 
 def main() -> None:
     repo_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    parser = argparse.ArgumentParser(description="Train Petcupilot TinyML RF and export C header.")
+    parser = argparse.ArgumentParser(description="Train pet.q TinyML RF and export C header.")
     parser.add_argument("--data-dir", default=os.path.join(repo_dir, "ml", "rides"), help="Directory containing /ride_XXX.csv files")
     parser.add_argument("--header-out", default=os.path.join(repo_dir, "firmware", "petcupilot", "model_rf.h"), help="Output C header path")
     parser.add_argument("--report-out", default=os.path.join(repo_dir, "ml", "validation_report.md"), help="Output validation Markdown path")

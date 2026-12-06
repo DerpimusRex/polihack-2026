@@ -1,15 +1,15 @@
-# Petcupilot — Honest TinyML Validation Report
+# pet.q — TinyML Validation Report
 
 - **Total active 1.0s windows (200 Hz):** `386` across `10` independent `/ride_XXX.csv` files
 - **Class distribution:** `{"SMOOTH_PAVEMENT": 272, "COBBLESTONES": 0, "ROUGH_LOOSE": 0, "HARSH_MANEUVER": 114}`
 - **Calibrated Fast-Roll Vibration References (85th pct):** `SMOOTH=0.246g`, `COBBLESTONES=0.550g`, `ROUGH=0.750g`
 
-## 1. Speed-Invariance Proof (GroupKFold by Ride File — Zero Window Leakage)
+## 1. Speed-Invariance Validation (GroupKFold by Ride File — Zero Window Leakage)
 
 | Model | Accuracy | Macro-F1 | Notes |
 | :--- | :---: | :---: | :--- |
 | **Baseline Raw `vibRms` Thresholds** | `0.461` | `0.674` | Confuses fast smooth roll with slow rough terrain |
-| **Petcupilot Normalized Shallow RF (30 trees, depth 5)** | **`0.902`** | **`0.885`** | Dimensionless band ratios + kurtosis + gravity-aligned maneuvers |
+| **pet.q Normalized Shallow RF (35 trees, depth 4)** | **`0.902`** | **`0.885`** | Dimensionless band ratios + kurtosis + gravity-aligned maneuvers |
 
 ## 2. Per-Class GroupKFold Performance
 

@@ -7,10 +7,10 @@ This guide explains how to collect clean `200 Hz` IMU datasets, offload them fro
 ## 1. Before You Record (Rig & Hardware Checklist)
 
 1. **Rigid sensor mounting:** Attach the ESP32 + `MPU-9250` rigidly to the wheeled chassis (or bike fork/stem). Never put it loose inside a bag or press your hand firmly on top of the box while rolling—your hand damps high-frequency surface vibrations (`12–90 Hz`) and adds fake braking acceleration.
-2. **Toy-wheel testbed tips:**
-   - Add **`0.5–1.0 kg` of ballast** (power bank or small water bottle) taped firmly so the wheels stay planted instead of hopping.
-   - Wrap **rubber bands or electrical tape** around hard plastic wheels so they grip and damp impacts like real tires.
-   - Pull with a loose string or give light rear-bumper pushes so the rig rolls naturally.
+2. **Scaled wheeled testbed tips:**
+   - Add **`0.5–1.0 kg` of ballast** (power bank or small ballast weight) taped firmly so the wheels stay planted instead of hopping.
+   - Use rubberized tires/treads so wheel-surface contact damps impacts realistically.
+   - Drive or roll remotely / via light rear pushes so hand contact does not damp vibrations.
    - Leave a small airflow cutout over the `BME280` (away from the warm ESP32 regulator).
 3. **Verify SD card & thresholds (1 min):**
    - Start `python3 usb_bridge.py` and open `http://127.0.0.1:8080/index.html` in Firefox.
@@ -33,7 +33,7 @@ The TinyML pipeline extracts `1.0 s` windows (`200 samples @ 200 Hz`, `0.2 s` st
 | Label | Class Name | Audio/LED Cue | What to Record | Recommended Clips |
 | :---: | :--- | :--- | :--- | :--- |
 | **`0`** | `SMOOTH_PAVEMENT` | `1` beep/blink | Smooth indoor floor & smooth outdoor asphalt | 3–4 clips (`7–10 s`): slow, medium, fast |
-| **`1`** | `COBBLESTONES` | `2` beeps/blinks | Brick pavers, tiled joints, cobblestones, ribbed stage strip | 3–4 clips (`7–10 s`): slow, medium, fast |
+| **`1`** | `COBBLESTONES` | `2` beeps/blinks | Brick pavers, tiled joints, cobblestones, textured test strip | 3–4 clips (`7–10 s`): slow, medium, fast |
 | **`2`** | `ROUGH_LOOSE` | `3` beeps/blinks | Gravel, coarse broken concrete, rough mat, short grass | 3–4 clips (`7–10 s`): slow, medium, fast |
 | **`3`** | `HARSH_MANEUVER` | `4` beeps/blinks | Repeated hard braking stops & quick zig-zag swerves | 3–4 clips (`8–12 s`, 2–3 sharp bursts per clip) |
 
@@ -85,7 +85,7 @@ Unplug power, pop the MicroSD card into your PC's card reader, and copy all `rid
    - Extracts the exact same 12 mounting- and speed-invariant features computed by `petcupilot.ino`.
    - Evaluates strict **`GroupKFold` by ride file** against the naive raw-`vibRms` baseline and writes `ml/validation_report.md`.
    - Calibrates `SURFACE_FAST_VIB_G[3]` (85th-percentile rolling vibration per surface) for your exact rig.
-   - Overwrites `firmware/petcupilot/model_rf.h` (`#define MODEL_IS_TRAINED 1`) with 30 quantized shallow decision trees (`max_depth = 5`).
+   - Overwrites `firmware/petcupilot/model_rf.h` (`#define MODEL_IS_TRAINED 1`) with 35 quantized shallow decision trees (`max_depth = 4`).
 
 2. **Optional — Empirically Calibrate Surface Friction `μ` (2 minutes):**
    - Lock/tape the wheels so they cannot rotate, place the rig on a flat board for each surface, and slowly tilt until breakaway slip.

@@ -7,7 +7,7 @@
 #include "model_rf.h"
 
 // ============================================================================
-// Petcupilot — Autonomous Edge-AI Driver Risk & Rental Fleet Logger (ESP32)
+// pet.q — Autonomous Edge-AI Driver Risk & Rental Fleet Logger (ESP32)
 //
 // Hardware Stack (Minimal High-Signal Configuration):
 //   - ESP32 DevKit
@@ -70,7 +70,7 @@ constexpr uint16_t RAW_BUF_SAMPLES        = 200;    // 1.0 s per SD CSV write bl
 constexpr uint32_t TRAIN_ARM_DELAY_MS     = 1500;
 
 // Rental Fleet Auto-Trip thresholds
-// 15000 ms (15 s) for toy-wheel rig testing; use 240000-300000 ms (4-5 min) on a real bike
+// 15000 ms (15 s) for testbed validation; use 240000-300000 ms (4-5 min) in fleet deployment
 constexpr uint32_t AUTO_STOP_IDLE_MS      = 15000;
 constexpr uint8_t  UNDOCK_ACTIVE_WINDOWS  = 5;      // 5 * 0.2s = 1.0s motion -> start trip
 
@@ -691,7 +691,7 @@ void runEdgeInference(InferenceSnapshot &out) {
   uint8_t impactFlag = (peakTotalG >= IMPACT_THRESHOLD_G) ? 1 : 0;
   float driverRisk = 0.0f;
   if (!stationary) {
-    // 1. Safe-riding deadzones calibrated to real RC car normal cruise (0.18-0.22g, 35-47 dps)
+    // 1. Safe-riding deadzones calibrated to normal cruise baseline (0.18-0.22g, 35-47 dps)
     //    so normal driving stays calmly green (0-18%).
     float excessG     = fmaxf(0.0f, manPeakG - 0.22f);
     float excessSteer = fmaxf(0.0f, steerPeakDps - 48.0f);
@@ -1297,7 +1297,7 @@ void handleUsbCommandLine(String line, uint8_t &activeBuf, uint16_t &sampleIdx) 
 void setup() {
   Serial.begin(115200);
   delay(350);
-  Serial.println("\n=== Petcupilot ESP32 — Edge-AI Driver Risk & Rental Logger ===");
+  Serial.println("\n=== pet.q ESP32 — Edge-AI Driver Risk & Rental Logger ===");
 
   pinMode(PIN_BUTTON, INPUT_PULLUP);
   pinMode(PIN_LED, OUTPUT);

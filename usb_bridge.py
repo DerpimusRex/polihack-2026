@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Petcupilot — Zero-Dependency Local USB Serial Bridge (works in Firefox & all browsers!)
+pet.q — Zero-Dependency Local USB Serial Bridge (works in Firefox & all browsers!)
 
 Uses Linux built-in `termios` (no pyserial or pip packages required).
 Opens /dev/ttyUSB* or /dev/ttyACM* at 115200 baud, auto-reconnects when the
@@ -517,7 +517,7 @@ class BridgeHttpHandler(SimpleHTTPRequestHandler):
 
 def main() -> None:
     global BRIDGE
-    parser = argparse.ArgumentParser(description="Petcupilot Zero-Dependency Local USB Bridge for Firefox/Chrome")
+    parser = argparse.ArgumentParser(description="pet.q Zero-Dependency Local USB Bridge for Firefox/Chrome")
     parser.add_argument("--port", default=None, help="Serial device path (default: auto-detect /dev/ttyUSB*)")
     parser.add_argument("--baud", type=int, default=115200, help="Baud rate (default: 115200)")
     parser.add_argument("--http-port", type=int, default=8080, help="Local HTTP server port (default: 8080)")

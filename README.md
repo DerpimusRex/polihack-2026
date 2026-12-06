@@ -15,7 +15,8 @@
 - [`raport-zilnic.html`](raport-zilnic.html) — **USB Dock Sync, Future-Unlock Adaptive Pricing & ML CSV Downloader** (pure browser Web Serial / `usb_bridge.py`).
 - [`usb_bridge.py`](usb_bridge.py) — Zero-dependency Python USB serial bridge (enables Firefox & all browsers without Web Serial).
 - [`TRAINING_DATA_GUIDE.md`](TRAINING_DATA_GUIDE.md) — Step-by-step guide for gathering `200 Hz` labeled clips, offloading CSVs, training, and re-flashing.
-- [`DEMO_AND_PITCH.md`](DEMO_AND_PITCH.md) — Stage demo playbook, testbed notes, and business/GDPR defense.
+- [`ml/validation_report.md`](ml/validation_report.md) — `GroupKFold` TinyML validation metrics, confusion matrix, and feature importances.
+- [`petq-logo.svg`](petq-logo.svg) — Vector brand logo.
 
 ---
 
