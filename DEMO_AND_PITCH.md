@@ -1,4 +1,4 @@
-# Petcupilot — Stage Demo & Pitch Playbook
+# pet.q — Stage Demo & Pitch Playbook
 
 > Living document for all presentation, stage demo, business positioning, and judge Q&A notes (kept separate from firmware/ML implementation chats).
 

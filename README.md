@@ -1,8 +1,8 @@
-# Petcupilot
+# pet.q
 
 **Team Petcuembedding — Polihack 2026 (Embedded Category)**
 
-Petcupilot is an autonomous, GDPR-safe Edge-AI driver-risk and fleet-telemetry unit for rental bike & micro-mobility operators. Mounted on the vehicle, it evaluates **surface grip ($\mu$)**, **microclimate frost/wet conditions**, **maneuver demand ($g$-forces & steering rate)**, and **rolling intensity** at 200 Hz to warn the rider in real time before traction is lost—while logging rental trip risk summaries onto a MicroSD card for **adaptive future-unlock pricing** and predictive maintenance when docked.
+**pet.q** is an autonomous, GDPR-safe Edge-AI driver-risk and fleet-telemetry unit for rental bike & micro-mobility operators. Mounted on the vehicle, it evaluates **surface grip ($\mu$)**, **microclimate frost/wet conditions**, **maneuver demand ($g$-forces & steering rate)**, and **rolling intensity** at 200 Hz to warn the rider in real time before traction is lost—while logging rental trip risk summaries onto a MicroSD card for **adaptive future-unlock pricing** and predictive maintenance when docked.
 
 ---
 

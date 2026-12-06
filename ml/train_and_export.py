@@ -191,7 +191,7 @@ def extract_window_features(
     return feat, v_rms, w_rms, man_peak_g, stationary
 
 
-def load_ride_csvs(data_dir: str) -> Tuple[List[List[float]], List[int], List[str], List[float]]:
+def load_ride_csvs(data_dir: str, binary_risk: bool = False) -> Tuple[List[List[float]], List[int], List[str], List[float]]:
     paths = sorted(glob.glob(os.path.join(data_dir, "*.csv")))
     if not paths:
         raise FileNotFoundError(f"No .csv files found in '{data_dir}'. Download /ride_XXX.csv clips first!")
@@ -243,6 +243,8 @@ def load_ride_csvs(data_dir: str) -> Tuple[List[List[float]], List[int], List[st
             pts = [(r[0], r[1], r[2], r[3], r[4], r[5]) for r in chunk]
             lbl_counts = Counter(r[6] for r in chunk)
             maj_lbl = lbl_counts.most_common(1)[0][0]
+            if binary_risk and maj_lbl != 3:
+                maj_lbl = 0  # Collapse indoor smooth/carpet into Class 0 (Normal Driving)
 
             feat, v_rms, _, _, stationary = extract_window_features(pts, g_ema_at[start + WINDOW_N - 1])
             if stationary:
@@ -253,10 +255,16 @@ def load_ride_csvs(data_dir: str) -> Tuple[List[List[float]], List[int], List[st
         # so smooth straight rolling inside a Class 3 clip never pollutes the classifier.
         dropped_quiet_harsh = 0
         if file_windows and file_windows[0][1] == 3:
-            active_harsh = [
-                w for w in file_windows
-                if (w[0][8] >= 0.16 or w[0][10] >= 30.0)
-            ]
+            if binary_risk:
+                active_harsh = [
+                    w for w in file_windows
+                    if (w[0][8] >= 0.26 or w[0][10] >= 52.0 or w[0][11] >= 18.0)
+                ]
+            else:
+                active_harsh = [
+                    w for w in file_windows
+                    if (w[0][8] >= 0.16 or w[0][10] >= 30.0)
+                ]
             if len(active_harsh) >= 3:
                 dropped_quiet_harsh = len(file_windows) - len(active_harsh)
                 file_windows = active_harsh
@@ -734,21 +742,24 @@ def write_validation_report(
     for fname, val in importances:
         md.append(f"| `{fname}` | `{val * 100:.1f}%` |")
 
+    os.makedirs(os.path.dirname(os.path.abspath(report_path)), exist_ok=True)
     with open(report_path, "w") as f:
         f.write("\n".join(md) + "\n")
 
 
 def main() -> None:
+    repo_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     parser = argparse.ArgumentParser(description="Train Petcupilot TinyML RF and export C header.")
-    parser.add_argument("--data-dir", default="ml/rides", help="Directory containing /ride_XXX.csv files")
-    parser.add_argument("--header-out", default="firmware/petcupilot/model_rf.h", help="Output C header path")
-    parser.add_argument("--report-out", default="ml/validation_report.md", help="Output validation Markdown path")
-    parser.add_argument("--trees", type=int, default=30, help="Number of shallow trees (default: 30)")
-    parser.add_argument("--max-depth", type=int, default=5, help="Max tree depth (default: 5)")
+    parser.add_argument("--data-dir", default=os.path.join(repo_dir, "ml", "rides"), help="Directory containing /ride_XXX.csv files")
+    parser.add_argument("--header-out", default=os.path.join(repo_dir, "firmware", "petcupilot", "model_rf.h"), help="Output C header path")
+    parser.add_argument("--report-out", default=os.path.join(repo_dir, "ml", "validation_report.md"), help="Output validation Markdown path")
+    parser.add_argument("--trees", type=int, default=35, help="Number of shallow trees (default: 35)")
+    parser.add_argument("--max-depth", type=int, default=4, help="Max tree depth (default: 4)")
     parser.add_argument("--min-leaf", type=int, default=5, help="Min samples per leaf (default: 5)")
+    parser.add_argument("--binary-risk", action="store_true", help="Train clean Normal Driving (0) vs Harsh Maneuver (3) indoor risk model")
     args = parser.parse_args()
 
-    X, y, groups, v_rms_list = load_ride_csvs(args.data_dir)
+    X, y, groups, v_rms_list = load_ride_csvs(args.data_dir, binary_risk=args.binary_risk)
     n_rides = len(set(groups))
     dist = {CLASS_NAMES[k]: sum(1 for c in y if c == k) for k in range(4)}
     print(f"\n=== Dataset Summary: {len(X)} windows across {n_rides} ride files ===")

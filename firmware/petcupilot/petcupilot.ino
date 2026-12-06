@@ -57,9 +57,9 @@ enum OperatingMode : uint8_t {
   MODE_FLEET = 1   // Autonomous station-to-station / long-stop rental logger
 };
 
-// Start in MODE_TRAIN to gather data tonight; change to MODE_FLEET after training
-// (or toggle anytime without reflashing by holding button >= 2.5s or typing MODE)
-constexpr OperatingMode DEFAULT_MODE = MODE_TRAIN;
+// Trained model is now loaded in model_rf.h -> boot straight into autonomous FLEET mode!
+// (Hold button >= 2.5s or type MODE TRAIN anytime if you want to record more CSV clips.)
+constexpr OperatingMode DEFAULT_MODE = MODE_FLEET;
 
 constexpr uint32_t SAMPLE_PERIOD_US       = 5000;   // Exact 200 Hz (5 ms)
 constexpr uint16_t WINDOW_N               = 200;    // 1.0 s sliding window
@@ -669,7 +669,12 @@ void runEdgeInference(InferenceSnapshot &out) {
   float baseMu = (probs[0] * BASE_SURFACE_MU[0] +
                   probs[1] * BASE_SURFACE_MU[1] +
                   probs[2] * BASE_SURFACE_MU[2]) / surfProbSum;
-  float muEst = fminf(0.90f, fmaxf(0.12f, baseMu * climateFactor));
+  // Dynamic effective-grip degradation from wheel-hop impulsiveness (kurtosis),
+  // lateral chatter (horiz/vert ratio), and ML slip/harsh probability (probs[3]).
+  float hopLoss  = 0.08f * fminf(1.0f, fmaxf(0.0f, (kurt - 1.5f) / 4.5f));
+  float latLoss  = 0.08f * fminf(1.0f, fmaxf(0.0f, (feat[6] - 0.35f) / 0.50f));
+  float slipLoss = 0.28f * fmaxf(0.0f, probs[3] - 0.15f);
+  float muEst = fminf(0.90f, fmaxf(0.12f, (baseMu - hopLoss - latLoss - slipLoss) * climateFactor));
 
   // Conditioned within-surface rolling speed proxy (0..1)
   float speedProxy = 0.0f;
@@ -686,9 +691,23 @@ void runEdgeInference(InferenceSnapshot &out) {
   uint8_t impactFlag = (peakTotalG >= IMPACT_THRESHOLD_G) ? 1 : 0;
   float driverRisk = 0.0f;
   if (!stationary) {
-    float maneuverDemand = manPeakG + 0.0022f * steerPeakDps + 0.22f * probs[3];
-    float speedExposure  = 0.22f * speedProxy * (1.05f - muEst); // Fast roll hurts more on low grip
-    driverRisk = (maneuverDemand + speedExposure) / (muEst + 0.05f);
+    // 1. Safe-riding deadzones calibrated to real RC car normal cruise (0.18-0.22g, 35-47 dps)
+    //    so normal driving stays calmly green (0-18%).
+    float excessG     = fmaxf(0.0f, manPeakG - 0.22f);
+    float excessSteer = fmaxf(0.0f, steerPeakDps - 48.0f);
+
+    // 2. Nonlinear (convex) demand + tight-turn coupling + trained TinyML Harsh probability:
+    //    spikes sharply on hard braking, sharp swerves, or tight high-g turns.
+    float brakeTurnG  = 1.25f * excessG + 0.85f * excessG * excessG;
+    float tightTurn   = 0.0030f * excessSteer + 0.0045f * excessG * excessSteer;
+    float mlHarsh     = MODEL_IS_TRAINED ? (0.55f * fmaxf(0.0f, probs[3] - 0.35f))
+                                         : (0.12f * fmaxf(0.0f, probs[3] - 0.45f));
+    float maneuverDemand = brakeTurnG + tightTurn + mlHarsh;
+
+    // 3. Speed exposure on degraded/slippery surfaces (negligible on dry smooth)
+    float speedExposure = 0.30f * speedProxy * fmaxf(0.0f, 0.92f - muEst);
+
+    driverRisk = (maneuverDemand + speedExposure) / (muEst + 0.08f);
     if (impactFlag) driverRisk = 1.0f;
     driverRisk = fminf(1.0f, fmaxf(0.0f, driverRisk));
   }

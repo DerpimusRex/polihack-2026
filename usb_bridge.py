@@ -526,7 +526,7 @@ def main() -> None:
     BRIDGE = Esp32UsbBridge(forced_port=args.port, baud=args.baud)
     server = ThreadingHTTPServer(("127.0.0.1", args.http_port), BridgeHttpHandler)
     print("==================================================================")
-    print(f" Petcupilot Local USB Bridge running on http://127.0.0.1:{args.http_port}")
+    print(f" pet.q Local USB Bridge running on http://127.0.0.1:{args.http_port}")
     print(f"  - Live Monitor : http://127.0.0.1:{args.http_port}/index.html")
     print(f"  - Fleet & ML   : http://127.0.0.1:{args.http_port}/raport-zilnic.html")
     print(" Press Ctrl+C before uploading firmware in Arduino IDE.")

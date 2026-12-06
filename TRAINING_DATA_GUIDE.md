@@ -1,4 +1,4 @@
-# Petcupilot — Training Data Gathering & TinyML Guide
+# pet.q — Training Data Gathering & TinyML Guide
 
 This guide explains how to collect clean `200 Hz` IMU datasets, offload them from the ESP32 MicroSD card, train the on-device Random Forest classifier, and re-flash the board.
 
