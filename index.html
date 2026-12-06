@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PetCopilot Telemetry — Edge-AI Grip & Sensor Monitor</title>
+  <title>Petcupilot — Live Edge-AI Driver Risk &amp; Surface Monitor</title>
   <style>
     :root {
       --bg: #0b0f19;
@@ -31,7 +31,6 @@
       min-height: 100vh;
     }
 
-    /* Bara de sus */
     header {
       display: flex;
       flex-wrap: wrap;
@@ -43,20 +42,9 @@
       margin-bottom: 18px;
     }
 
-    .brand h1 {
-      font-size: 1.4rem;
-      letter-spacing: 0.4px;
-    }
-
-    .brand span {
-      color: var(--blue);
-    }
-
-    .brand p {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-top: 2px;
-    }
+    .brand h1 { font-size: 1.4rem; letter-spacing: 0.4px; }
+    .brand span { color: var(--blue); }
+    .brand p { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
 
     .controls {
       display: flex;
@@ -81,6 +69,18 @@
       background: rgba(16, 185, 129, 0.12);
     }
 
+    .badge.mode {
+      color: var(--blue);
+      border-color: var(--blue);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .badge.rec {
+      color: var(--amber);
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
     button {
       background: var(--blue);
       color: #06121e;
@@ -93,9 +93,8 @@
       transition: opacity 0.15s;
     }
 
-    button:hover {
-      opacity: 0.9;
-    }
+    button:hover { opacity: 0.9; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
 
     button.secondary {
       background: #1e293b;
@@ -110,11 +109,8 @@
       text-decoration: none;
     }
 
-    .page-link:hover {
-      text-decoration: underline;
-    }
+    .page-link:hover { text-decoration: underline; }
 
-    /* Banner alertă critică */
     #alertBanner {
       display: none;
       background: rgba(239, 68, 68, 0.16);
@@ -128,19 +124,16 @@
       justify-content: space-between;
     }
 
-    #alertBanner.active {
-      display: flex;
-    }
+    #alertBanner.active { display: flex; }
 
-    /* Grid principal */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
       gap: 16px;
       margin-bottom: 16px;
     }
 
-    .card {
+    .card, .chart-card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -167,7 +160,6 @@
       margin-top: 8px;
     }
 
-    /* Bara de aderență */
     .meter-bg {
       width: 100%;
       height: 10px;
@@ -181,27 +173,7 @@
       height: 100%;
       width: 0;
       background: var(--green);
-      transition: width 0.2s ease, background 0.2s ease;
-    }
-
-    /* Pill status */
-    .status-pill {
-      display: inline-block;
-      margin-top: 10px;
-      padding: 5px 10px;
-      border-radius: 6px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      background: rgba(16, 185, 129, 0.15);
-      color: var(--green);
-    }
-
-    /* Date IMU */
-    .chart-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px;
+      transition: width 0.18s ease, background 0.18s ease;
     }
 
     .chart-header {
@@ -209,15 +181,69 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     canvas {
       width: 100%;
-      height: 170px;
+      height: 185px;
       display: block;
       background: #0d1322;
       border-radius: 8px;
       border: 1px solid #1c263e;
+    }
+
+    .rec-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .rec-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button.lbl-btn {
+      background: #1e293b;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 7px 11px;
+      font-size: 0.8rem;
+    }
+
+    button.lbl-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      color: var(--text);
+      border-color: var(--blue);
+    }
+
+    button.rec-active {
+      background: var(--red);
+      color: #fff;
+    }
+
+    button.rec-ready {
+      background: var(--green);
+      color: #041b11;
+    }
+
+    #sdQuickStatus {
+      width: 100%;
+      font-size: 0.82rem;
+      color: var(--muted);
+      padding-top: 4px;
+      border-top: 1px solid #1c263e;
     }
 
     footer {
@@ -229,254 +255,527 @@
       font-size: 0.8rem;
       color: var(--muted);
     }
-
   </style>
 </head>
 <body>
 
   <header>
     <div class="brand">
-      <h1>Pet<span>Copilot</span> Telemetry</h1>
-      <p>100% Offline Edge-AI • Aderență, Microclimat și Senzori IMU</p>
+      <h1>Pet<span>cupilot</span> Live Monitor</h1>
+      <p>100% On-ESP32 TinyML • Risc Conducător, Aderență (μ) &amp; Dinamică IMU</p>
     </div>
 
     <div class="controls">
-      <span id="connBadge" class="badge">AȘTEPTARE ESP32</span>
-      <span id="latencyBadge" class="badge">Așteaptă date</span>
-      <button id="connectBtn" onclick="connectSerial()">Connect ESP32 (USB)</button>
-      <a class="page-link" href="raport-zilnic.html">Raport zilnic local</a>
+      <span id="connBadge" class="badge">DECONECTAT</span>
+      <span id="modeBadge" class="badge mode">MOD: --</span>
+      <span id="stateBadge" class="badge">SD: IDLE</span>
+      <span id="latencyBadge" class="badge">Edge: --</span>
+      <button id="connectBtn" onclick="toggleSerial()">Connect ESP32 (USB)</button>
+      <button id="modeBtn" class="secondary" onclick="sendSerialCmd('MODE')" disabled>Schimbă Mod (TRAIN/FLEET)</button>
+      <button id="recBtn" class="secondary" onclick="sendSerialCmd('REC')" disabled>Start/Dock (REC)</button>
+      <a class="page-link" href="raport-zilnic.html">Sincronizare Flotă &amp; Preț Unlock →</a>
     </div>
   </header>
 
   <div id="alertBanner">
-    <span id="alertText">⚠️ ADERENȚĂ CRITICĂ DETECTATĂ</span>
-    <span>MONITORIZARE IMU: ON</span>
+    <span id="alertText">⚠️ RISC CRITIC DETECTAT — REDU VITEZA / MANEVRA</span>
+    <span id="alertRight">BUZZER + LED STROBE ACTIV</span>
   </div>
 
+  <!-- Direct Recording, Labeling & SD Offload Control Bar -->
+  <section class="rec-bar" aria-label="Control Înregistrare și SD">
+    <div class="rec-group">
+      <span style="font-size:0.78rem; color:var(--muted); text-transform:uppercase; font-weight:700;">Etichetă ML:</span>
+      <button class="lbl-btn active" id="lblBtn0" onclick="selectLabel(0)" disabled>0: Smooth</button>
+      <button class="lbl-btn" id="lblBtn1" onclick="selectLabel(1)" disabled>1: Cobbles</button>
+      <button class="lbl-btn" id="lblBtn2" onclick="selectLabel(2)" disabled>2: Rough</button>
+      <button class="lbl-btn" id="lblBtn3" onclick="selectLabel(3)" disabled>3: Harsh</button>
+    </div>
+    <div class="rec-group">
+      <button id="mainRecBtn" class="rec-ready" onclick="toggleRecordClip()" disabled>● Start Recording CSV</button>
+      <button id="quickListBtn" class="secondary" onclick="quickListSd()" disabled>↻ Listează SD</button>
+      <button id="quickPullBtn" class="secondary" onclick="quickPullAllCsvs()" disabled>⬇ Copiază CSV-urile pe PC (ml/rides/)</button>
+    </div>
+    <div id="sdQuickStatus">În modul TRAIN: alege eticheta (0–3) → apasă „Start Recording CSV” (1.5s armare) → rulează 15–20s → apasă „Stop &amp; Save CSV” → apasă „Copiază CSV-urile pe PC”.</div>
+  </section>
+
   <div class="grid">
-    <!-- Card 1: Aderență -->
+    <!-- Card 1: Driver Risk -->
     <div class="card">
-      <div class="card-title">Aderență Estimată în Timp (μ)</div>
+      <div class="card-title">Scor Risc Conducător (Timp Real)</div>
+      <div class="big-value" id="riskVal" style="color: var(--muted);">--%</div>
+      <div class="meter-bg">
+        <div id="riskBar" class="meter-fill"></div>
+      </div>
+      <div class="sub-value" id="riskStatusLabel">Conectează ESP32 pe USB pentru telemetrie live</div>
+      <div class="sub-value" id="speedTierLabel">Regim rulare: <strong>--</strong></div>
+    </div>
+
+    <!-- Card 2: Surface & Grip -->
+    <div class="card">
+      <div class="card-title">Suprafață &amp; Plafon Aderență (μ)</div>
       <div class="big-value" id="muVal" style="color: var(--muted);">--</div>
       <div class="meter-bg">
         <div id="muBar" class="meter-fill"></div>
       </div>
-      <div class="sub-value" id="surfaceLabel">Așteptare date de la ESP32</div>
-      <div class="sub-value">Textură din vibrații normalizate cu viteza GPS; corecție meteo</div>
+      <div class="sub-value" id="surfaceLabel">Suprafață: <strong>--</strong></div>
+      <div class="sub-value" id="topClassLabel">Clasă dominantă: <strong>--</strong></div>
+      <div class="sub-value">Rapoarte spectrale invariante la viteză + kurtosis</div>
     </div>
 
-    <!-- Card 2: Temperatură și umiditate -->
+    <!-- Card 3: Maneuver Demand & Microclimate -->
     <div class="card">
-      <div class="card-title">Microclimat Carosabil (BME280)</div>
-      <div class="big-value" id="tempVal">--</div>
-      <div class="sub-value" id="humidityLabel">Umiditate: <strong>--</strong></div>
-      <div class="sub-value" id="iceRiskLabel">Risc polei: <strong>--</strong></div>
-    </div>
-
-    <!-- Card 3: Accelerometru și giroscop împreună -->
-    <div class="card">
-      <div class="card-title">Senzori IMU (Accelerometru + Giroscop)</div>
-      <div class="big-value" id="rollLabel">--</div>
-      <div class="sub-value">Înclinare (Roll)</div>
-      <div class="sub-value" id="gyroLabel">Giroscop: <strong>--</strong></div>
-      <div class="sub-value" id="vibLabel">Accelerație dinamică: <strong>--</strong></div>
+      <div class="card-title">Dinamică Manevră &amp; Microclimat</div>
+      <div class="big-value" id="maneuverVal">-- g</div>
+      <div class="sub-value">Solicitare orizontală (frânare / viraj)</div>
+      <div class="sub-value" id="gyroLabel">Viteză unghiulară: <strong>--</strong> | Vibrație: <strong>--</strong></div>
+      <div class="sub-value" id="impactLabel">Vârf șoc: <strong>--</strong></div>
+      <div class="sub-value" id="climateLabel">BME280: <strong>--</strong></div>
     </div>
   </div>
 
-  <!-- Grafic IMU în timp real -->
   <div class="chart-card">
     <div class="chart-header">
-      <span class="card-title" style="margin:0;">Mișcare IMU (MPU-6500 — Timp Real)</span>
-      <span class="sub-value" style="margin:0;" id="sampleInfo">115200 baud • Edge Local Inference</span>
+      <span class="card-title" style="margin:0;">Istoric Risc Conducător (Culoare) &amp; Vibrație Verticală (Albastru)</span>
+      <span class="sub-value" style="margin:0;">USB Web Serial 115200 baud • 200 Hz IMU → 5 Hz Edge Inference</span>
     </div>
-    <canvas id="vibCanvas" width="900" height="170"></canvas>
+    <canvas id="riskCanvas" width="920" height="185"></canvas>
   </div>
 
   <footer>
-    <div>Pagină de prezentare: valorile se actualizează numai la primirea datelor de la ESP32.</div>
-    <div>Zero Cloud • Zero Trafic GSM</div>
+    <div>Datele sunt calculate 100% local pe ESP32 și afișate la conectarea pe USB.</div>
+    <div>Zero GPS • Zero GSM • 100% GDPR-Safe</div>
   </footer>
 
   <script>
-    // Istoric puncte pentru grafic
+    const riskHistory = [];
     const vibHistory = [];
 
-    const surfaceNames = {
-      DRY_ASPHALT: 'ASFALT USCAT',
-      COBBLESTONES: 'PIATRĂ CUBICĂ',
-      GRAVEL: 'PIETRIȘ / TEREN INSTABIL',
-      BLACK_ICE: 'POLEI (BLACK ICE)'
+    const classLabelsRo = {
+      STATIONARY: 'STAȚIONAR (PARCAT)',
+      SMOOTH_PAVEMENT: 'ASFALT / SUPRAFAȚĂ NETEDĂ',
+      COBBLESTONES: 'PIATRĂ CUBICĂ / DALE',
+      ROUGH_LOOSE: 'PIETRIȘ / TEREN RUGOS',
+      HARSH_MANEUVER: 'FRÂNARE / VIRAJ BRUSC'
     };
 
+    const speedLabelsRo = {
+      STOPPED: 'OPRIT (0)',
+      SLOW: 'RULARE LENTĂ',
+      FAST: 'RULARE RAPIDĂ'
+    };
+
+    const isHttpBridge = window.location.protocol.startsWith('http');
+    let serialPort = null;
+    let serialWriter = null;
+    let serialReader = null;
+    let bridgePollTimer = null;
+    let bridgeInFlight = false;
     let isConnected = false;
 
-    function updateDashboard(data) {
-      const mu = Number(data.mu ?? 0.84);
-      const temp = Number(data.temp ?? 20.0);
-      const hum = Number(data.hum ?? 50);
-      const roll = Number(data.roll ?? 0);
-      const vib = Number(data.vib ?? 0.14);
-      const gyro = Number(data.gyro ?? 0);
-      const speedKmh = Number(data.speed ?? 0);
-      const gpsValid = data.gpsValid === true || Number(data.gpsValid) === 1;
-      const impactG = Number(data.impactG ?? 0);
-      const impact = Number(data.impact ?? 0);
-      const alertFlag = Number(data.alert ?? 0);
-      const ms = Number(data.ms ?? 4);
-      const surf = data.surface || 'DRY_ASPHALT';
+    async function sendSerialCmd(cmd) {
+      if (isHttpBridge) {
+        await fetch(`/api/cmd?c=${encodeURIComponent(cmd)}`, { method: 'POST' });
+        return;
+      }
+      if (!serialWriter) return;
+      const data = new TextEncoder().encode(cmd + '\n');
+      await serialWriter.write(data);
+    }
 
-      // Culoare dinamică în funcție de aderență
-      let color = 'var(--green)';
-      if (mu < 0.30 || alertFlag === 1) color = 'var(--red)';
-      else if (mu < 0.65) color = 'var(--amber)';
+    function updateDashboard(d) {
+      const risk = Math.min(1, Math.max(0, Number(d.risk ?? 0)));
+      const mu = Number(d.mu ?? 0.85);
+      const stationary = d.stationary === true || d.surface === 'STATIONARY';
+      const surf = d.surface || 'STATIONARY';
+      const topClass = d.topClass || surf;
+      const speedTier = d.speedTier || 'STOPPED';
+      const speedProxy = Number(d.speedProxy ?? 0);
+      const maneuverG = Number(d.maneuverG ?? 0);
+      const vib = Number(d.vib ?? 0);
+      const gyro = Number(d.gyro ?? 0);
+      const impactG = Number(d.impactG ?? 1.0);
+      const impact = Number(d.impact ?? 0);
+      const temp = Number(d.temp ?? 20);
+      const hum = Number(d.hum ?? 50);
+      const dewSpread = Number(d.dewSpread ?? 10);
+      const frost = Number(d.frost ?? 0);
+      const alertFlag = Number(d.alert ?? 0);
+      const inferUs = Number(d.us ?? 180);
+      const mode = d.mode || 'TRAIN';
+      const trip = Number(d.trip ?? 0);
+      const rec = Number(d.rec ?? 0) === 1;
+      const label = Number(d.label ?? 0);
 
-      // 1. Aderență & Suprafață
-      const muEl = document.getElementById('muVal');
-      muEl.textContent = mu.toFixed(2);
-      muEl.style.color = color;
-
-      const barEl = document.getElementById('muBar');
-      barEl.style.width = Math.min(100, Math.max(8, mu * 100)) + '%';
-      barEl.style.background = color;
-
-      document.getElementById('surfaceLabel').innerHTML =
-        `Suprafață: <strong>${surfaceNames[surf] || surf}</strong>`;
-
-      // 2. IMU, temperatură și umiditate
-      document.getElementById('rollLabel').textContent = `${roll}°`;
-
-      document.getElementById('tempVal').textContent = `${temp.toFixed(1)}°C`;
-      document.getElementById('humidityLabel').innerHTML =
-        `Umiditate: <strong>${hum}%</strong>`;
-
-      const iceEl = document.getElementById('iceRiskLabel');
-      if (temp <= 2.5 && hum >= 80) {
-        iceEl.innerHTML = `Risc polei: <strong style="color: var(--red);">CRITIC (ÎNGHEȚ)</strong>`;
-      } else if (temp <= 5.0) {
-        iceEl.innerHTML = `Risc polei: <strong style="color: var(--amber);">MODERAT</strong>`;
-      } else {
-        iceEl.innerHTML = `Risc polei: <strong style="color: var(--green);">SCĂZUT</strong>`;
+      // Risk color
+      let riskColor = 'var(--green)';
+      let riskText = 'SIGUR (MARJĂ BUNĂ DE ADERENȚĂ)';
+      if (risk >= 0.72 || alertFlag === 1) {
+        riskColor = 'var(--red)';
+        riskText = 'CRITIC — RISC DE DERAPAJ / UZURĂ';
+      } else if (risk >= 0.45) {
+        riskColor = 'var(--amber)';
+        riskText = 'ATENȚIE — SOLICITARE RIDICATĂ';
+      } else if (stationary) {
+        riskText = 'STAȚIONAR — FĂRĂ RISC ACTIV';
       }
 
-      document.getElementById('vibLabel').innerHTML =
-        `Accelerație dinamică: <strong>${vib.toFixed(2)} g</strong>`;
-      document.getElementById('gyroLabel').innerHTML =
-        `Giroscop: <strong>${gyro.toFixed(1)}°/s</strong>`;
+      const riskPct = Math.round(risk * 100);
+      const riskEl = document.getElementById('riskVal');
+      riskEl.textContent = `${riskPct}%`;
+      riskEl.style.color = riskColor;
 
-      // Banner alertă & Latență
+      const riskBar = document.getElementById('riskBar');
+      riskBar.style.width = `${Math.max(4, riskPct)}%`;
+      riskBar.style.background = riskColor;
+      document.getElementById('riskStatusLabel').innerHTML = `Stare: <strong style="color:${riskColor}">${riskText}</strong>`;
+      document.getElementById('speedTierLabel').innerHTML =
+        `Regim rulare: <strong>${speedLabelsRo[speedTier] || speedTier}</strong> (${Math.round(speedProxy * 100)}% intensitate)`;
+
+      // Grip & Surface
+      let muColor = 'var(--green)';
+      if (mu < 0.38) muColor = 'var(--red)';
+      else if (mu < 0.62) muColor = 'var(--amber)';
+
+      const muEl = document.getElementById('muVal');
+      muEl.textContent = stationary ? '--' : mu.toFixed(2);
+      muEl.style.color = stationary ? 'var(--muted)' : muColor;
+
+      const muBar = document.getElementById('muBar');
+      muBar.style.width = stationary ? '0%' : `${Math.min(100, Math.max(8, mu * 100))}%`;
+      muBar.style.background = muColor;
+
+      document.getElementById('surfaceLabel').innerHTML =
+        `Suprafață: <strong>${classLabelsRo[surf] || surf}</strong>`;
+      document.getElementById('topClassLabel').innerHTML =
+        `Clasă ML activă: <strong>${classLabelsRo[topClass] || topClass}</strong>`;
+
+      // Kinematics & Climate
+      document.getElementById('maneuverVal').textContent = `${maneuverG.toFixed(2)} g`;
+      document.getElementById('gyroLabel').innerHTML =
+        `Giroscop: <strong>${gyro.toFixed(0)}°/s</strong> | Vibrație HP: <strong>${vib.toFixed(3)} g</strong>`;
+      document.getElementById('impactLabel').innerHTML =
+        impact === 1
+          ? `Vârf șoc: <strong style="color:var(--red)">${impactG.toFixed(2)} g (IMPACT!)</strong>`
+          : `Vârf șoc: <strong>${impactG.toFixed(2)} g</strong>`;
+
+      let frostTag = 'Uscat';
+      if (frost === 2) frostTag = '<span style="color:var(--red)">AVERTIZARE ÎNGHEȚ/POLEI</span>';
+      else if (frost === 1) frostTag = '<span style="color:var(--amber)">Umed / Rece</span>';
+      document.getElementById('climateLabel').innerHTML =
+        `BME280: <strong>${temp.toFixed(1)}°C</strong> • <strong>${hum.toFixed(0)}%</strong> (ΔRouă ${dewSpread.toFixed(1)}°C — ${frostTag})`;
+
+      // Header badges & recording bar state
+      document.getElementById('modeBadge').textContent =
+        mode === 'FLEET' ? `MOD: FLEET ${trip > 0 ? '(Cursa #' + trip + ')' : '(Parcat)'}` : `MOD: TRAIN (Clasa ${label})`;
+      const stateBadge = document.getElementById('stateBadge');
+      const mainRecBtn = document.getElementById('mainRecBtn');
+      for (let i = 0; i < 4; i++) {
+        const b = document.getElementById(`lblBtn${i}`);
+        if (b) b.classList.toggle('active', i === label);
+      }
+      if (mode === 'TRAIN') {
+        stateBadge.textContent = rec ? `SD: REC CSV (L${label})` : 'SD: IDLE';
+        stateBadge.classList.toggle('rec', rec);
+        mainRecBtn.textContent = rec ? `■ Stop & Save CSV (Clasa ${label})` : `● Start Recording CSV (Clasa ${label})`;
+        mainRecBtn.className = rec ? 'rec-active' : 'rec-ready';
+      } else {
+        stateBadge.textContent = trip > 0 ? `SD: LOGGING TRIP #${trip}` : 'SD: DOCK STANDBY';
+        stateBadge.classList.toggle('rec', trip > 0);
+        mainRecBtn.textContent = trip > 0 ? `■ Oprește Cursa #${trip} (Dock)` : '▶ Start Cursă (Undock)';
+        mainRecBtn.className = trip > 0 ? 'rec-active' : 'rec-ready';
+      }
+      document.getElementById('latencyBadge').textContent = `Edge: ${(inferUs / 1000).toFixed(2)} ms`;
+
+      // Alert banner
       const banner = document.getElementById('alertBanner');
       if (alertFlag === 1) {
         banner.classList.add('active');
         document.getElementById('alertText').textContent =
-          surf === 'BLACK_ICE'
-            ? '❄️ POLEI DETECTAT — ADERENȚĂ FOARTE SCĂZUTĂ'
-            : '⚠️ ADERENȚĂ CRITICĂ — VERIFICĂ TRASEUL';
+          impact === 1
+            ? `💥 IMPACT PUTERNIC DETECTAT (${impactG.toFixed(2)} g)`
+            : frost === 2
+              ? '❄️ RISC TERMODINAMIC DE POLEI — ADERENȚĂ CRITICĂ'
+              : `⚠️ RISC CONDUCĂTOR CRITIC (${riskPct}%) — FRÂNARE / VIRAJ PESTE LIMITA DE ADERENȚĂ`;
       } else {
         banner.classList.remove('active');
       }
 
-      document.getElementById('latencyBadge').textContent = `Edge: ${ms} ms`;
-
-      // Actualizare grafic
-      vibHistory.push(vib);
-      if (vibHistory.length > 80) vibHistory.shift();
-      drawChart(color);
-
+      riskHistory.push(risk);
+      vibHistory.push(Math.min(1.0, vib * 1.4));
+      if (riskHistory.length > 90) {
+        riskHistory.shift();
+        vibHistory.shift();
+      }
+      drawChart(riskColor);
     }
 
-    // Desenare grafic pe Canvas
-    function drawChart(strokeColor) {
-      const canvas = document.getElementById('vibCanvas');
+    function drawChart(riskStroke) {
+      const canvas = document.getElementById('riskCanvas');
       const ctx = canvas.getContext('2d');
       const w = canvas.width;
       const h = canvas.height;
-
       ctx.clearRect(0, 0, w, h);
 
-      // Linie prag pericol
+      // Critical threshold dashed line (0.72)
       ctx.strokeStyle = 'rgba(239, 68, 68, 0.35)';
       ctx.setLineDash([6, 6]);
       ctx.beginPath();
-      const threshY = h - (0.45 / 1.0) * h;
-      ctx.moveTo(0, threshY);
-      ctx.lineTo(w, threshY);
+      const yCrit = h - 0.72 * (h - 20) - 10;
+      ctx.moveTo(0, yCrit);
+      ctx.lineTo(w, yCrit);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Curba de vibrații
-      if (vibHistory.length < 2) return;
-      ctx.strokeStyle = strokeColor;
+      if (riskHistory.length < 2) return;
+
+      // Secondary trace: vertical vibration RMS
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      vibHistory.forEach((v, idx) => {
+        const x = (idx / (vibHistory.length - 1)) * w;
+        const y = h - v * (h - 20) - 10;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Primary trace: Driver Risk (0..1)
+      ctx.strokeStyle = riskStroke;
       ctx.lineWidth = 3;
       ctx.beginPath();
-
-      vibHistory.forEach((val, idx) => {
-        const x = (idx / (vibHistory.length - 1)) * w;
-        const clamped = Math.min(1.0, Math.max(0, val));
-        const y = h - clamped * (h - 20) - 10;
+      riskHistory.forEach((r, idx) => {
+        const x = (idx / (riskHistory.length - 1)) * w;
+        const y = h - r * (h - 20) - 10;
         if (idx === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
       ctx.stroke();
     }
 
-    // Conexiune USB Web Serial cu ESP32
-    async function connectSerial() {
-      if (isConnected) return;
+    function setControlsEnabled(enabled) {
+      document.getElementById('modeBtn').disabled = !enabled;
+      document.getElementById('recBtn').disabled = !enabled;
+      document.getElementById('mainRecBtn').disabled = !enabled;
+      document.getElementById('quickListBtn').disabled = !enabled || !isHttpBridge;
+      document.getElementById('quickPullBtn').disabled = !enabled || !isHttpBridge;
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`lblBtn${i}`).disabled = !enabled;
+      }
+    }
+
+    async function selectLabel(lbl) {
+      await sendSerialCmd(`LABEL ${lbl}`);
+      document.getElementById('sdQuickStatus').textContent = `Etichetă setată -> Clasa ${lbl}. Apasă „Start Recording CSV” pentru a înregistra un clip pe MicroSD.`;
+    }
+
+    async function toggleRecordClip() {
+      await sendSerialCmd('REC');
+      document.getElementById('sdQuickStatus').textContent = 'Comandă REC trimisă! (În modul TRAIN: așteaptă 1.5s până LED-ul rămâne aprins continuu / SD: REC CSV.)';
+    }
+
+    async function quickListSd() {
+      const st = document.getElementById('sdQuickStatus');
+      st.textContent = 'Se citesc fișierele de pe MicroSD prin USB...';
+      try {
+        const res = await fetch('/api/files', { cache: 'no-store' });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+        if (json.sdOk === false) {
+          st.innerHTML = '<strong style="color:var(--red)">⚠️ Cardul MicroSD NU este montat (sdOk=false)! Verifică CS=GPIO 5, firele SPI și alimentarea 5V.</strong>';
+          return;
+        }
+        const files = json.files || [];
+        const csvs = files.filter((f) => String(f.name).startsWith('/ride_') && String(f.name).endsWith('.csv'));
+        if (!files.length) {
+          st.textContent = 'Cardul MicroSD este montat (OK), dar încă nu conține niciun fișier. Apasă „Start Recording CSV” pentru a crea /ride_001.csv!';
+        } else {
+          const names = files.map((f) => `${f.name} (${(Number(f.bytes || 0) / 1024).toFixed(1)} KB)`).join(', ');
+          st.textContent = `SD OK — ${csvs.length} clipuri ML (${files.length} fișiere): ${names}`;
+        }
+      } catch (err) {
+        st.textContent = `Eroare listare SD: ${err.message}`;
+      }
+    }
+
+    async function quickPullAllCsvs() {
+      const st = document.getElementById('sdQuickStatus');
+      const btn = document.getElementById('quickPullBtn');
+      btn.disabled = true;
+      st.textContent = 'Se copiază toate fișierele /ride_*.csv de pe MicroSD în ml/rides/ (urmărește progresul în terminalul usb_bridge.py)...';
+      try {
+        const res = await fetch('/api/pull_csv?all=1', { method: 'POST' });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+        const saved = json.saved || [];
+        if (!saved.length) {
+          st.textContent = 'Nu există fișiere /ride_*.csv pe MicroSD de copiat. Înregistrează cel puțin un clip mai întâi!';
+        } else {
+          st.innerHTML = `<strong style="color:var(--green)">✓ Salvate ${saved.length} fișiere CSV direct în <code>ml/rides/</code>!</strong> Acum poți rula <code>python3 ml/train_and_export.py --data-dir ml/rides</code>.`;
+        }
+      } catch (err) {
+        st.textContent = `Eroare copiere CSV: ${err.message}`;
+      } finally {
+        btn.disabled = !isConnected || !isHttpBridge;
+      }
+    }
+
+    function stopBridgePoll() {
+      if (bridgePollTimer) {
+        clearInterval(bridgePollTimer);
+        bridgePollTimer = null;
+      }
+      bridgeInFlight = false;
+      isConnected = false;
+      document.getElementById('connBadge').textContent = 'DECONECTAT';
+      document.getElementById('connBadge').classList.remove('live');
+      document.getElementById('connectBtn').textContent = 'Connect ESP32 (USB)';
+      setControlsEnabled(false);
+    }
+
+    async function pollBridgeOnce() {
+      if (bridgeInFlight) return;
+      bridgeInFlight = true;
+      try {
+        const res = await fetch('/api/live', { cache: 'no-store' });
+        const json = await res.json();
+        const badge = document.getElementById('connBadge');
+        if (res.status === 200 && 'risk' in json && 'mu' in json) {
+          badge.textContent = 'LIVE USB (ESP32)';
+          badge.classList.add('live');
+          setControlsEnabled(true);
+          updateDashboard(json);
+        } else if (res.status === 202) {
+          badge.textContent = `USB (${json.bridge?.port || 'ESP32'}) — Așteaptă date...`;
+          badge.classList.add('live');
+          setControlsEnabled(true);
+        } else {
+          badge.textContent = json.error || 'Așteptare ESP32 pe USB...';
+          badge.classList.remove('live');
+          setControlsEnabled(false);
+        }
+      } catch (err) {
+        document.getElementById('connBadge').textContent = 'Bridge oprit (rulează python3 usb_bridge.py)';
+        document.getElementById('connBadge').classList.remove('live');
+        setControlsEnabled(false);
+      } finally {
+        bridgeInFlight = false;
+      }
+    }
+
+    function startBridgePoll() {
+      if (bridgePollTimer) return;
+      isConnected = true;
+      document.getElementById('connectBtn').textContent = 'Pauză Monitor USB';
+      pollBridgeOnce();
+      bridgePollTimer = setInterval(pollBridgeOnce, 200);
+    }
+
+    async function disconnectSerial() {
+      if (isHttpBridge) {
+        stopBridgePoll();
+        return;
+      }
+      try {
+        if (serialWriter) {
+          await sendSerialCmd('LIVE OFF');
+          serialWriter.releaseLock();
+          serialWriter = null;
+        }
+        if (serialReader) {
+          await serialReader.cancel();
+          serialReader = null;
+        }
+        if (serialPort) {
+          await serialPort.close();
+          serialPort = null;
+        }
+      } catch (e) {
+        console.warn(e);
+      }
+      isConnected = false;
+      document.getElementById('connBadge').textContent = 'DECONECTAT';
+      document.getElementById('connBadge').classList.remove('live');
+      document.getElementById('connectBtn').textContent = 'Connect ESP32 (USB)';
+      document.getElementById('modeBtn').disabled = true;
+      document.getElementById('recBtn').disabled = true;
+    }
+
+    async function toggleSerial() {
+      if (isHttpBridge) {
+        if (isConnected) stopBridgePoll();
+        else startBridgePoll();
+        return;
+      }
+      if (isConnected) {
+        await disconnectSerial();
+        return;
+      }
       if (!('serial' in navigator)) {
-        alert('Folosește Google Chrome sau Microsoft Edge pentru conexiunea USB cu ESP32.');
+        alert('Pentru Firefox, pornește `python3 usb_bridge.py` în terminal și deschide http://127.0.0.1:8080/index.html');
         return;
       }
 
       try {
-        const port = await navigator.serial.requestPort();
-        await port.open({ baudRate: 115200 });
+        serialPort = await navigator.serial.requestPort();
+        await serialPort.open({ baudRate: 115200 });
         isConnected = true;
 
-        const badge = document.getElementById('connBadge');
-        badge.textContent = 'LIVE USB (ESP32)';
-        badge.classList.add('live');
-        const connectButton = document.getElementById('connectBtn');
-        connectButton.textContent = 'Conectat ✓';
-        connectButton.disabled = true;
+        serialWriter = serialPort.writable.getWriter();
+        document.getElementById('connBadge').textContent = 'LIVE USB (ESP32)';
+        document.getElementById('connBadge').classList.add('live');
+        document.getElementById('connectBtn').textContent = 'Deconectează USB';
+        document.getElementById('modeBtn').disabled = false;
+        document.getElementById('recBtn').disabled = false;
 
-        const textDecoder = new TextDecoderStream();
-        port.readable.pipeTo(textDecoder.writable);
-        const reader = textDecoder.readable.getReader();
+        // Robust DTR/RTS boot handshake: trigger LIVE ON when [READY] arrives or retry
+        let receivedLiveFrame = false;
+        const retry1 = setTimeout(() => { if (isConnected && !receivedLiveFrame) sendSerialCmd('LIVE ON'); }, 1050);
+        const retry2 = setTimeout(() => { if (isConnected && !receivedLiveFrame) sendSerialCmd('LIVE ON'); }, 1950);
+
+        const decoder = new TextDecoderStream();
+        serialPort.readable.pipeTo(decoder.writable).catch(() => {});
+        serialReader = decoder.readable.getReader();
 
         let buffer = '';
-        while (true) {
-          const { value, done } = await reader.read();
+        while (isConnected) {
+          const { value, done } = await serialReader.read();
           if (done) break;
           buffer += value;
           const lines = buffer.split('\n');
           buffer = lines.pop();
- 
+
           for (const line of lines) {
             const trimmed = line.trim();
-            if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+            if (trimmed.startsWith('[READY]') && !receivedLiveFrame) {
+              sendSerialCmd('LIVE ON');
+            } else if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
               try {
                 const json = JSON.parse(trimmed);
-                updateDashboard(json);
-              } catch (e) {
-                // Ignoră liniile incomplete la conectare
-              }
+                if ('risk' in json && 'mu' in json) {
+                  if (!receivedLiveFrame) {
+                    receivedLiveFrame = true;
+                    clearTimeout(retry1);
+                    clearTimeout(retry2);
+                  }
+                  updateDashboard(json);
+                }
+              } catch (_) {}
             }
           }
         }
       } catch (err) {
-        console.error('Eroare Serial:', err);
+        console.error('Eroare USB Serial:', err);
       } finally {
-        isConnected = false;
-        const badge = document.getElementById('connBadge');
-        badge.textContent = 'ESP32 deconectat';
-        badge.classList.remove('live');
-        const connectButton = document.getElementById('connectBtn');
-        connectButton.textContent = 'Connect ESP32 (USB)';
-        connectButton.disabled = false;
+        if (isConnected) await disconnectSerial();
       }
     }
 
     drawChart('var(--green)');
+    if (isHttpBridge) {
+      startBridgePoll();
+    }
   </script>
 </body>
 </html>

@@ -3,752 +3,824 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PetCopilot Telemetry — Raport zilnic local</title>
+  <title>Petcupilot — Sincronizare USB Flotă, Preț Viitor Unlock &amp; Date ML</title>
   <style>
-    :root { --bg: #0b0f19; --card: #131a2a; --border: #23304d; --text: #f1f5f9; --muted: #94a3b8; --blue: #38bdf8; }
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --border: #23304d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --blue: #38bdf8;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); padding: 20px; min-height: 100vh; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
     .brand h1 { font-size: 1.4rem; letter-spacing: 0.4px; }
     .brand span { color: var(--blue); }
     .brand p { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
-    .controls, .report-controls, .report-consent { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .controls, .row-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
     .badge { padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #1e293b; border: 1px solid var(--border); color: var(--muted); }
-    .badge.live { color: #10b981; border-color: #10b981; background: rgba(16, 185, 129, 0.12); }
-    button { background: var(--blue); color: #06121e; border: none; padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
-    button:disabled { cursor: not-allowed; opacity: 0.55; }
+    .badge.live { color: var(--green); border-color: var(--green); background: rgba(16, 185, 129, 0.12); }
+    button { background: var(--blue); color: #06121e; border: none; padding: 9px 15px; border-radius: 8px; font-weight: 700; font-size: 0.84rem; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
     button.secondary { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
-    button.danger { background: rgba(239, 68, 68, 0.16); color: #fecaca; border: 1px solid #ef4444; }
+    button.danger { background: rgba(239, 68, 68, 0.16); color: #fecaca; border: 1px solid var(--red); }
     .page-link { color: var(--blue); font-size: 0.85rem; font-weight: 600; text-decoration: none; }
     .page-link:hover { text-decoration: underline; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
     .card-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 10px; }
     .sub-value { color: var(--muted); font-size: 0.88rem; margin-top: 8px; }
-    .report-controls, .report-consent { margin-top: 12px; }
-    .report-consent label { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
-    .report-consent input { accent-color: var(--blue); }
-    .report-controls select { background: #1e293b; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
-    .report-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
-    .report-metric { background: #0d1322; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
-    .report-metric span { display: block; color: var(--muted); font-size: 0.8rem; margin-bottom: 4px; }
-    .report-metric strong { font-size: 1.15rem; }
-    .report-note { color: var(--muted); font-size: 0.82rem; margin-top: 10px; }
-    footer { margin-top: 14px; color: var(--muted); font-size: 0.8rem; }
+    select, input[type="number"], input[type="text"] {
+      background: #1e293b; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.85rem;
+    }
+    .pricing-hero {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 14px;
+      padding: 16px; border-radius: 10px; background: #0d1322; border: 1px solid var(--border);
+    }
+    .hero-box span { display: block; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+    .hero-box strong { font-size: 1.85rem; font-weight: 800; }
+    .hero-box small { display: block; color: var(--muted); margin-top: 4px; font-size: 0.82rem; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+    .metric { background: #0d1322; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    .metric span { display: block; color: var(--muted); font-size: 0.78rem; margin-bottom: 4px; }
+    .metric strong { font-size: 1.15rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; }
+    .ride-list { list-style: none; margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .ride-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #0d1322; border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 0.85rem; }
+    label.chk { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86rem; color: var(--muted); margin-top: 10px; }
+    footer { margin-top: 14px; color: var(--muted); font-size: 0.8rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <h1>Pet<span>Copilot</span> Telemetry</h1>
-      <p>Raport zilnic local al turelor și evenimentelor observate</p>
+      <h1>Pet<span>cupilot</span> Fleet Dock &amp; Adaptive Pricing</h1>
+      <p>Sincronizare MicroSD prin USB • Tarif Dinamic pentru Viitorul Unlock • Descărcare Date ML</p>
     </div>
     <div class="controls">
-      <span id="connBadge" class="badge">AȘTEPTARE ESP32</span>
-      <span id="latencyBadge" class="badge">Așteaptă date</span>
-      <button id="connectBtn" onclick="connectSerial()">Connect ESP32 (USB)</button>
-      <a class="page-link" href="index.html">Pagina de prezentare</a>
+      <span id="connBadge" class="badge">ESP32 DECONECTAT</span>
+      <span id="deviceBadge" class="badge">Status: --</span>
+      <button id="connectBtn" onclick="toggleUsbDock()">Conectează ESP32 pe USB</button>
+      <button id="modeTrainBtn" class="secondary" onclick="sendCommand('MODE TRAIN')" disabled>Mod TRAIN</button>
+      <button id="modeFleetBtn" class="secondary" onclick="sendCommand('MODE FLEET')" disabled>Mod FLEET</button>
+      <a class="page-link" href="index.html">← Monitor Live (5 Hz)</a>
     </div>
   </header>
+
   <main>
-    <section class="card daily-report" aria-labelledby="dailyReportTitle">
-    <h2 class="card-title" id="dailyReportTitle">Raport zilnic local</h2>
-    <div class="report-controls">
-      <label for="reportProfileSelect">Profil:</label>
-      <select id="reportProfileSelect"></select>
-      <button id="addProfileBtn" class="secondary" type="button">Adaugă profil</button>
-      <button id="deleteProfileBtn" class="danger" type="button">Șterge profilul</button>
-    </div>
-    <p class="report-note">Profilurile sunt anonime și locale. Ștergerea unui profil elimină definitiv rapoartele lui; trebuie să rămână cel puțin un profil.</p>
-    <div class="report-consent">
-      <label><input id="reportConsent" type="checkbox" /> Activează salvarea locală pentru profilul selectat</label>
-    </div>
-    <p class="sub-value" id="reportStatus">Colectarea este oprită până la acordul explicit.</p>
-    <div class="report-controls">
-      <label for="reportDateSelect">Ziua raportului:</label>
-      <select id="reportDateSelect"></select>
-      <button id="downloadReportBtn" type="button">Descarcă JSON</button>
-      <button id="clearReportsBtn" class="secondary" type="button">Șterge rapoartele locale</button>
-    </div>
-    <div class="report-metrics">
-      <div class="report-metric"><span>Mostre înregistrate</span><strong id="reportSamples">0</strong></div>
-      <div class="report-metric"><span>Episoade de alertă</span><strong id="reportAlerts">0</strong></div>
-      <div class="report-metric"><span>Impacturi posibile</span><strong id="reportImpacts">0</strong></div>
-      <div class="report-metric"><span>Aderență medie</span><strong id="reportAverageMu">--</strong></div>
-      <div class="report-metric"><span>Viteză GPS medie</span><strong id="reportAverageSpeed">--</strong></div>
-    </div>
-    <p class="sub-value" id="discountStatus">Scorul pentru reducere nu este calculat.</p>
-    <p class="report-note">Datele rămân în acest browser și se exportă manual. Impacturile peste pragul inițial de 3 g nu confirmă un accident; pragul necesită calibrare, iar scorul reducerii se stabilește ulterior.</p>
-  </section>
+    <!-- SECTION 1: RENTAL FLEET SYNC & NEXT-UNLOCK PRICING -->
+    <section class="card">
+      <h2 class="card-title">1. Sincronizare Stație / Dock &amp; Preț Dinamic pentru Viitorul Unlock</h2>
+      <div class="row-controls">
+        <label for="profileSelect">Profil Utilizator:</label>
+        <select id="profileSelect"></select>
+        <button id="addProfileBtn" class="secondary" type="button">+ Profil Nou</button>
+        <label for="baseUnlockInput">Tarif bază Unlock (RON):</label>
+        <input id="baseUnlockInput" type="number" step="0.5" min="1" max="100" value="5.00" style="width:90px;" />
+        <button id="syncTripsBtn" type="button" onclick="syncFleetTripsUsb()" disabled>Sincronizează Cursele de pe SD (USB)</button>
+        <button id="exportCloudBtn" class="secondary" type="button" onclick="exportCloudPayload()">Exportă Payload Cloud (JSON)</button>
+        <button id="resetProfileBtn" class="danger" type="button" onclick="clearLocalProfileTrips()">Resetează Istoric Profil</button>
+      </div>
+
+      <label class="chk">
+        <input id="autoClearSdTrips" type="checkbox" checked />
+        Șterge automat cursele sincronizate de pe cardul MicroSD (<code>CLEAR_TRIPS</code>) după importul reușit
+      </label>
+      <p class="sub-value" id="syncStatus">Conectează placa ESP32 prin cablu USB la laptop pentru a descărca cursele înregistrate pe MicroSD.</p>
+
+      <!-- Hero Pricing Decision -->
+      <div class="pricing-hero">
+        <div class="hero-box">
+          <span>Preț Viitor Unlock (Adaptiv)</span>
+          <strong id="nextUnlockPrice">-- RON</strong>
+          <small id="nextUnlockDelta">Multiplicator: --</small>
+        </div>
+        <div class="hero-box">
+          <span>Scor Risc Rulaj Utilizator</span>
+          <strong id="rollingRiskScore">-- / 100</strong>
+          <small id="riderTierText">Categorie: Fără curse sincronizate</small>
+        </div>
+        <div class="hero-box">
+          <span>Stare Mentenanță Vehicul</span>
+          <strong id="maintStatus" style="font-size:1.35rem;">OK</strong>
+          <small id="maintSubtext">Zero șocuri severe sau uzură anormală</small>
+        </div>
+      </div>
+
+      <!-- Summary Counters -->
+      <div class="metrics-grid">
+        <div class="metric"><span>Curse Înregistrate</span><strong id="mTrips">0</strong></div>
+        <div class="metric"><span>Timp Activ Mișcare</span><strong id="mMovingSec">0 s</strong></div>
+        <div class="metric"><span>Risc Mediu Mișcare</span><strong id="mAvgRisk">--</strong></div>
+        <div class="metric"><span>Secunde Risc Critic</span><strong id="mCritSec">0 s</strong></div>
+        <div class="metric"><span>Manevre Bruște</span><strong id="mHarshSec">0 s</strong></div>
+        <div class="metric"><span>Teren Rugos / Uzură</span><strong id="mRoughPct">--</strong></div>
+        <div class="metric"><span>Impacturi (≥3.5g)</span><strong id="mImpacts">0</strong></div>
+      </div>
+
+      <!-- Trip History Table -->
+      <table>
+        <thead>
+          <tr>
+            <th>Cursă</th>
+            <th>Motiv Închidere</th>
+            <th>Durată (Activ)</th>
+            <th>Risc Mediu / Vârf</th>
+            <th>Manevre / Teren Rugos</th>
+            <th>Impacturi</th>
+            <th>Scor Risc</th>
+            <th>Mult. Unlock</th>
+          </tr>
+        </thead>
+        <tbody id="tripsTableBody">
+          <tr><td colspan="8" style="color:var(--muted);">Nicio cursă sincronizată pentru acest profil.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECTION 2: USB ML TRAINING CSV DOWNLOADER -->
+    <section class="card">
+      <h2 class="card-title">2. Descărcare Fișiere Antrenare ML (<code>/ride_XXX.csv</code> @ 200 Hz) prin USB</h2>
+      <p class="sub-value" style="margin-top:0; margin-bottom:12px;">
+        După colectarea clipurilor cu butonul în <code>MODE_TRAIN</code>, listează și descarcă fișierele CSV direct prin cablul USB, apoi rulează <code>python3 ml/train_and_export.py --data-dir ~/Downloads</code>.
+      </p>
+      <div class="row-controls">
+        <button id="listFilesBtn" class="secondary" type="button" onclick="listSdFilesUsb()" disabled>Listează Fișiere SD (USB)</button>
+        <button id="downloadAllCsvBtn" type="button" onclick="downloadAllRideCsvs()" disabled>Descarcă Toate CSV-urile ML</button>
+        <button id="clearRidesBtn" class="danger" type="button" onclick="clearSdRidesUsb()" disabled>Șterge /ride_*.csv de pe SD</button>
+      </div>
+      <p class="sub-value" id="csvStatus">Așteptare conexiune USB...</p>
+      <ul id="csvFilesList" class="ride-list"></ul>
+    </section>
   </main>
+
   <footer>
-    <div>Raport local: datele se colectează numai cât timp ESP32 este conectat la această pagină.</div>
-    <div>Zero Cloud • Zero Trafic GSM</div>
+    <div>Datele se transmit exclusiv la conectarea fizică prin USB la laptop / stația de andocare, apoi pot fi trimise în cloud pentru tarifare adaptivă.</div>
+    <div>100% GDPR-Safe (Zero Coordonate GPS)</div>
   </footer>
+
   <script>
-    const reportStoragePrefix = 'edgegrip.daily-report.';
-    const reportProfilesKey = 'edgegrip.report-profiles';
-    const activeReportProfileKey = 'edgegrip.active-report-profile';
-    const legacyReportConsentKey = 'edgegrip.daily-report-consent';
-    const impactCooldownMs = 30000;
-    const alertFollowUpDelayMs = 5000;
-    const alertFollowUpWindowMs = 3000;
-    const reportConsentInput = document.getElementById('reportConsent');
-    const reportDateSelect = document.getElementById('reportDateSelect');
-    const reportProfileSelect = document.getElementById('reportProfileSelect');
-    const addProfileButton = document.getElementById('addProfileBtn');
-    const deleteProfileButton = document.getElementById('deleteProfileBtn');
-    let profiles = [{ id: 'rider-1', label: 'Utilizator 1' }];
-    let activeProfile = profiles[0];
-    let isConnected = false;
-    let reportConsent = false;
-    let reportStorageError = null;
-    let selectedReportDate = getLocalDateKey(new Date());
-    let dailyReport = createDailyReport(selectedReportDate);
-    let lastReportPersistAt = 0;
+    const STORAGE_PROFILES_KEY = 'petcupilot.profiles.v2';
+    const STORAGE_TRIPS_PREFIX = 'petcupilot.trips.v2.';
 
-    function getLocalDateKey(date) {
-      const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, '0');
-      const day = String(date.getDate()).padStart(2, '0');
-      return `${year}-${month}-${day}`;
+    let profiles = [
+      { id: 'rider-1', label: 'Utilizator 1' },
+      { id: 'rider-2', label: 'Utilizator 2' }
+    ];
+    let activeProfileId = 'rider-1';
+
+    const isHttpBridge = window.location.protocol.startsWith('http');
+    let port = null;
+    let writer = null;
+    let reader = null;
+    let usbConnected = false;
+    let bridgeStatusTimer = null;
+    let lineWaiters = [];
+    let discoveredCsvFiles = [];
+
+    // ---------------- PROFILE & PRICING STORAGE ----------------
+    function loadProfiles() {
+      try {
+        const raw = localStorage.getItem(STORAGE_PROFILES_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) profiles = parsed;
+        }
+      } catch (_) {}
+      const sel = document.getElementById('profileSelect');
+      sel.textContent = '';
+      profiles.forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.label;
+        sel.appendChild(opt);
+      });
+      if (!profiles.some((p) => p.id === activeProfileId)) activeProfileId = profiles[0].id;
+      sel.value = activeProfileId;
     }
 
-    function getReportStorageKey(date, profileId) {
-      return `${reportStoragePrefix}${profileId}.${date}`;
+    function getProfileTrips(profileId) {
+      try {
+        const raw = localStorage.getItem(STORAGE_TRIPS_PREFIX + profileId);
+        return raw ? JSON.parse(raw) : [];
+      } catch (_) {
+        return [];
+      }
     }
 
-    function getReportConsentKey(profileId) {
-      return `edgegrip.daily-report-consent.${profileId}`;
+    function saveProfileTrips(profileId, trips) {
+      localStorage.setItem(STORAGE_TRIPS_PREFIX + profileId, JSON.stringify(trips));
     }
 
-    function createDailyReport(date) {
+    function computePricingDecision(trips, baseUnlockRon) {
+      if (!trips.length) {
+        return {
+          rollingScore: null,
+          multiplier: 1.0,
+          nextPriceRon: baseUnlockRon,
+          tierLabel: 'Fără istoric (Tarif standard)',
+          tierColor: 'var(--muted)',
+          maintFlag: false,
+          maintText: 'Zero șocuri severe sau uzură anormală'
+        };
+      }
+
+      // Exponentially weighted moving risk score (recent rides weigh more)
+      let weightedSum = 0;
+      let weightTotal = 0;
+      let totalImpacts = 0;
+      let totalRoughSec = 0;
+      let totalMovingSec = 0;
+
+      trips.forEach((t, idx) => {
+        const w = Math.pow(1.25, idx); // Newer trips have higher weight
+        weightedSum += w * Number(t.riskScore100 ?? 0);
+        weightTotal += w;
+        totalImpacts += Number(t.impacts ?? 0);
+        totalRoughSec += Number(t.roughSec ?? 0);
+        totalMovingSec += Number(t.movingSec ?? 0);
+      });
+
+      const rollingScore = Math.round(weightedSum / (weightTotal || 1));
+      let multiplier = 1.0;
+      let tierLabel = 'STANDARD (Tarif bază)';
+      let tierColor = 'var(--blue)';
+
+      if (rollingScore <= 22) {
+        multiplier = 0.85 + 0.15 * (rollingScore / 22.0);
+        tierLabel = 'CONDUCĂTOR PRUDENT (Reducere Unlock)';
+        tierColor = 'var(--green)';
+      } else if (rollingScore <= 42) {
+        multiplier = 1.0;
+        tierLabel = 'STANDARD (Risc normal)';
+        tierColor = 'var(--blue)';
+      } else if (rollingScore <= 70) {
+        multiplier = 1.0 + 0.28 * ((rollingScore - 42) / 28.0);
+        tierLabel = 'RISC RIDICAT (Suprataxă uzură/risc)';
+        tierColor = 'var(--amber)';
+      } else {
+        multiplier = Math.min(1.50, 1.28 + 0.22 * ((rollingScore - 70) / 30.0));
+        tierLabel = 'AGRESIV / RISC CRITIC (Penalizare maximă)';
+        tierColor = 'var(--red)';
+      }
+
+      const roughRatio = totalMovingSec > 0 ? totalRoughSec / totalMovingSec : 0;
+      const maintFlag = totalImpacts >= 2 || roughRatio >= 0.60 || rollingScore >= 75;
+      const maintText = maintFlag
+        ? `Verificare frâne/roți recomandată (${totalImpacts} șocuri, ${Math.round(roughRatio * 100)}% teren dur)`
+        : 'Parametri normali de uzură mecanică';
+
       return {
-        schemaVersion: 1,
-        profileId: activeProfile.id,
-        profileLabel: activeProfile.label,
-        date,
-        sampleCount: 0,
-        firstSampleAt: null,
-        lastSampleAt: null,
-        muTotal: 0,
-        minMu: null,
-        alertSamples: 0,
-        alertEvents: [],
-        impactEvents: [],
-        gpsSpeedTotal: 0,
-        gpsSpeedSamples: 0,
-        maxGpsSpeed: null,
-        lastAlertActive: false,
-        lastImpactAtMs: 0
+        rollingScore,
+        multiplier: Number(multiplier.toFixed(2)),
+        nextPriceRon: Number((baseUnlockRon * multiplier).toFixed(2)),
+        tierLabel,
+        tierColor,
+        maintFlag,
+        maintText
       };
     }
 
-    function loadDailyReport(date) {
-      const stored = localStorage.getItem(getReportStorageKey(date, activeProfile.id));
-      if (stored === null) return createDailyReport(date);
+    function renderProfileDashboard() {
+      const trips = getProfileTrips(activeProfileId);
+      const baseRon = Math.max(0.5, Number(document.getElementById('baseUnlockInput').value || 5.0));
+      const decision = computePricingDecision(trips, baseRon);
 
-      const report = JSON.parse(stored);
-      if (
-        report.schemaVersion !== 1 ||
-        report.profileId !== activeProfile.id ||
-        report.date !== date ||
-        !Number.isFinite(report.sampleCount) ||
-        !Array.isArray(report.alertEvents) ||
-        !Array.isArray(report.impactEvents)
-      ) {
-        throw new Error(`Raportul local pentru ${date} nu are un format valid.`);
-      }
-      return report;
-    }
+      const priceEl = document.getElementById('nextUnlockPrice');
+      priceEl.textContent = `${decision.nextPriceRon.toFixed(2)} RON`;
+      priceEl.style.color = decision.tierColor;
 
-    function populateProfileOptions() {
-      reportProfileSelect.textContent = '';
-      profiles.forEach((profile) => {
-        const option = document.createElement('option');
-        option.value = profile.id;
-        option.textContent = profile.label;
-        reportProfileSelect.appendChild(option);
-      });
-      reportProfileSelect.value = activeProfile.id;
-      reportProfileSelect.disabled = isConnected;
-      addProfileButton.disabled = isConnected;
-      deleteProfileButton.disabled = isConnected || profiles.length <= 1;
-    }
+      const pctDelta = Math.round((decision.multiplier - 1.0) * 100);
+      const sign = pctDelta > 0 ? `+${pctDelta}%` : `${pctDelta}%`;
+      document.getElementById('nextUnlockDelta').textContent =
+        `Multiplicator viitor unlock: ${decision.multiplier.toFixed(2)}x (${sign} față de ${baseRon.toFixed(2)} RON)`;
 
-    function loadProfiles() {
-      const stored = localStorage.getItem(reportProfilesKey);
-      if (stored !== null) {
-        const savedProfiles = JSON.parse(stored);
-        const uniqueIds = Array.isArray(savedProfiles) &&
-          new Set(savedProfiles.map((profile) => profile && profile.id)).size === savedProfiles.length;
-        const validProfiles = Array.isArray(savedProfiles) &&
-          savedProfiles.length > 0 &&
-          uniqueIds &&
-          savedProfiles.every((profile) =>
-            profile &&
-            /^rider-\d+$/.test(profile.id) &&
-            typeof profile.label === 'string' &&
-            profile.label.length > 0
-          );
-        if (!validProfiles) throw new Error('Lista profilurilor locale nu este validă.');
-        profiles = savedProfiles;
-      } else {
-        localStorage.setItem(reportProfilesKey, JSON.stringify(profiles));
-      }
+      const scoreEl = document.getElementById('rollingRiskScore');
+      scoreEl.textContent = decision.rollingScore === null ? '-- / 100' : `${decision.rollingScore} / 100`;
+      scoreEl.style.color = decision.tierColor;
+      document.getElementById('riderTierText').textContent = decision.tierLabel;
 
-      const savedProfileId = localStorage.getItem(activeReportProfileKey);
-      activeProfile = profiles.find((profile) => profile.id === savedProfileId) || profiles[0];
-      if (savedProfileId === null) {
-        localStorage.setItem(activeReportProfileKey, activeProfile.id);
-      }
-      populateProfileOptions();
-    }
+      const maintEl = document.getElementById('maintStatus');
+      maintEl.textContent = decision.maintFlag ? 'INSPECȚIE NECESARĂ' : 'OK ( ÎN PARAMETRI )';
+      maintEl.style.color = decision.maintFlag ? 'var(--amber)' : 'var(--green)';
+      document.getElementById('maintSubtext').textContent = decision.maintText;
 
-    function migrateLegacyReports() {
-      const defaultProfile = profiles.find((profile) => profile.id === 'rider-1') || profiles[0];
-      const legacyConsent = localStorage.getItem(legacyReportConsentKey);
-      const profileConsentKey = getReportConsentKey(defaultProfile.id);
-      if (legacyConsent !== null) {
-        if (localStorage.getItem(profileConsentKey) === null) {
-          localStorage.setItem(profileConsentKey, legacyConsent);
-        }
-        localStorage.removeItem(legacyReportConsentKey);
-      }
-
-      const legacyKeys = [];
-      for (let index = 0; index < localStorage.length; index++) {
-        const key = localStorage.key(index);
-        if (key && key.startsWith(reportStoragePrefix)) {
-          const suffix = key.slice(reportStoragePrefix.length);
-          if (/^\d{4}-\d{2}-\d{2}$/.test(suffix)) legacyKeys.push(key);
-        }
-      }
-
-      legacyKeys.forEach((key) => {
-        const date = key.slice(reportStoragePrefix.length);
-        const destinationKey = getReportStorageKey(date, defaultProfile.id);
-        if (localStorage.getItem(destinationKey) === null) {
-          const report = JSON.parse(localStorage.getItem(key));
-          if (report.schemaVersion !== 1 || report.date !== date) {
-            throw new Error(`Raportul vechi pentru ${date} nu poate fi migrat.`);
-          }
-          report.profileId = defaultProfile.id;
-          report.profileLabel = defaultProfile.label;
-          localStorage.setItem(destinationKey, JSON.stringify(report));
-        }
-        localStorage.removeItem(key);
-      });
-    }
-
-    function listReportDates() {
-      const dates = new Set([getLocalDateKey(new Date())]);
-      const profilePrefix = `${reportStoragePrefix}${activeProfile.id}.`;
-      for (let index = 0; index < localStorage.length; index++) {
-        const key = localStorage.key(index);
-        if (key && key.startsWith(profilePrefix)) {
-          dates.add(key.slice(profilePrefix.length));
-        }
-      }
-      return Array.from(dates).sort().reverse();
-    }
-
-    function updateReportDateOptions(preferredDate) {
-      const dates = listReportDates();
-      const selectedDate = preferredDate || selectedReportDate;
-      if (!dates.includes(selectedDate)) dates.unshift(selectedDate);
-
-      reportDateSelect.textContent = '';
-      dates.forEach((date) => {
-        const option = document.createElement('option');
-        option.value = date;
-        option.textContent = date;
-        reportDateSelect.appendChild(option);
+      // Aggregate metrics
+      let movSec = 0, riskWeighted = 0, critSec = 0, harshSec = 0, roughSec = 0, impacts = 0;
+      trips.forEach((t) => {
+        const ms = Number(t.movingSec ?? 0);
+        movSec += ms;
+        riskWeighted += ms * Number(t.avgRisk ?? 0);
+        critSec += Number(t.criticalSec ?? 0);
+        harshSec += Number(t.harshSec ?? 0);
+        roughSec += Number(t.roughSec ?? 0);
+        impacts += Number(t.impacts ?? 0);
       });
 
-      selectedReportDate = selectedDate;
-      reportDateSelect.value = selectedDate;
-    }
+      document.getElementById('mTrips').textContent = trips.length;
+      document.getElementById('mMovingSec').textContent = `${movSec} s`;
+      document.getElementById('mAvgRisk').textContent = movSec > 0 ? `${Math.round((riskWeighted / movSec) * 100)}%` : '--';
+      document.getElementById('mCritSec').textContent = `${critSec} s`;
+      document.getElementById('mHarshSec').textContent = `${harshSec} s`;
+      document.getElementById('mRoughPct').textContent = movSec > 0 ? `${Math.round((roughSec / movSec) * 100)}%` : '--';
+      document.getElementById('mImpacts').textContent = impacts;
 
-    function refreshReportStatus() {
-      const status = document.getElementById('reportStatus');
-      if (reportStorageError) {
-        status.textContent = reportStorageError;
-      } else if (reportConsent) {
-        status.textContent = 'Colectare activă cu acordul tău; datele se salvează doar în acest browser.';
-      } else {
-        status.textContent = 'Colectarea este oprită până la acordul explicit.';
-      }
-    }
-
-    function renderDailyReport() {
-      let report;
-      try {
-        report = selectedReportDate === dailyReport.date
-          ? dailyReport
-          : loadDailyReport(selectedReportDate);
-      } catch (error) {
-        reportStorageError = 'Raportul local nu a putut fi citit. Verifică stocarea browserului.';
-        console.error('Eroare la citirea raportului zilnic:', error);
-        refreshReportStatus();
+      const tbody = document.getElementById('tripsTableBody');
+      tbody.textContent = '';
+      if (!trips.length) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td colspan="8" style="color:var(--muted);">Nicio cursă sincronizată pentru acest profil.</td>';
+        tbody.appendChild(tr);
         return;
       }
 
-      document.getElementById('reportSamples').textContent = report.sampleCount;
-      document.getElementById('reportAlerts').textContent = report.alertEvents.length;
-      document.getElementById('reportImpacts').textContent = report.impactEvents.length;
-      document.getElementById('reportAverageMu').textContent = report.sampleCount
-        ? (report.muTotal / report.sampleCount).toFixed(2)
-        : '--';
-      document.getElementById('reportAverageSpeed').textContent = report.gpsSpeedSamples
-        ? `${(report.gpsSpeedTotal / report.gpsSpeedSamples).toFixed(1)} km/h`
-        : '--';
-      document.getElementById('discountStatus').textContent =
-        'Scorul pentru reducere nu este calculat; sunt înregistrate doar date observabile.';
-      refreshReportStatus();
-    }
-
-    function persistDailyReport(force) {
-      if (!reportConsent) return;
-      const now = Date.now();
-      if (!force && now - lastReportPersistAt < 1000) return;
-
-      try {
-        localStorage.setItem(
-          getReportStorageKey(dailyReport.date, activeProfile.id),
-          JSON.stringify(dailyReport)
-        );
-        lastReportPersistAt = now;
-        reportStorageError = null;
-      } catch (error) {
-        reportStorageError = 'Nu s-a putut salva raportul local. Exportă-l înainte de a închide pagina.';
-        console.error('Eroare la salvarea raportului zilnic:', error);
-      }
-      refreshReportStatus();
-    }
-
-    function recordDailyTelemetry(sample) {
-      if (!reportConsent) return;
-
-      const today = getLocalDateKey(new Date());
-      if (dailyReport.date !== today) {
-        persistDailyReport(true);
-        const previousDate = dailyReport.date;
-        try {
-          dailyReport = loadDailyReport(today);
-          lastReportPersistAt = 0;
-          updateReportDateOptions(
-            selectedReportDate === previousDate ? today : selectedReportDate
-          );
-        } catch (error) {
-          reportStorageError = 'Nu s-a putut deschide raportul noii zile.';
-          console.error('Eroare la inițializarea raportului zilnic:', error);
-          dailyReport = createDailyReport(today);
-        }
-      }
-
-      const now = Date.now();
-      const timestamp = new Date(now).toISOString();
-      const report = dailyReport;
-      const alertActive = sample.alert === 1;
-      let eventAdded = false;
-
-      report.sampleCount++;
-      report.firstSampleAt = report.firstSampleAt || timestamp;
-      report.lastSampleAt = timestamp;
-      report.muTotal += sample.mu;
-      report.minMu = report.minMu === null
-        ? sample.mu
-        : Math.min(report.minMu, sample.mu);
-
-      if (sample.gpsValid) {
-        report.gpsSpeedTotal += sample.speedKmh;
-        report.gpsSpeedSamples++;
-        report.maxGpsSpeed = report.maxGpsSpeed === null
-          ? sample.speedKmh
-          : Math.max(report.maxGpsSpeed, sample.speedKmh);
-      }
-
-      if (alertActive) {
-        report.alertSamples++;
-        if (!report.lastAlertActive) {
-          report.alertEvents.push({
-            timestamp,
-            surface: sample.surface,
-            mu: sample.mu,
-            roll: sample.roll,
-            speedAtAlertKmh: sample.gpsValid ? sample.speedKmh : null,
-            speedAfter5sKmh: null,
-            followUpAt: null,
-            followUpCompleted: false,
-            followUpDueAtMs: now + alertFollowUpDelayMs,
-            followUpDeadlineAtMs: now + alertFollowUpDelayMs + alertFollowUpWindowMs
-          });
-          eventAdded = true;
-        }
-      }
-      report.lastAlertActive = alertActive;
-
-      report.alertEvents.forEach((event) => {
-        if (event.followUpCompleted || now < event.followUpDueAtMs) return;
-        if (sample.gpsValid) {
-          event.speedAfter5sKmh = sample.speedKmh;
-          event.followUpAt = timestamp;
-          event.followUpCompleted = true;
-        } else if (now > event.followUpDeadlineAtMs) {
-          event.followUpAt = timestamp;
-          event.followUpCompleted = true;
-        }
+      trips.slice().reverse().forEach((t, idx) => {
+        const tr = document.createElement('tr');
+        const mult = Number(t.nextUnlockMultiplier ?? t.pricingMultiplier ?? 1.0);
+        tr.innerHTML = `
+          <td><strong>#${trips.length - idx}</strong> (SD #${t.trip})</td>
+          <td><code>${t.endReason || 'DOCKED'}</code></td>
+          <td>${t.durationSec}s (${t.movingSec}s activ)</td>
+          <td>${Math.round((t.avgRisk || 0) * 100)}% / vârf ${Math.round((t.peakRisk || 0) * 100)}%</td>
+          <td>${t.harshSec || 0}s bruște • ${t.roughSec || 0}s rugos</td>
+          <td>${t.impacts || 0}</td>
+          <td><strong>${t.riskScore100}/100</strong></td>
+          <td><strong>${mult.toFixed(2)}x</strong></td>
+        `;
+        tbody.appendChild(tr);
       });
-
-      if (
-        sample.impact === 1 &&
-        now - report.lastImpactAtMs >= impactCooldownMs
-      ) {
-        report.impactEvents.push({
-          timestamp,
-          peakG: sample.impactG,
-          surface: sample.surface,
-          mu: sample.mu,
-          speedKmh: sample.gpsValid ? sample.speedKmh : null
-        });
-        report.lastImpactAtMs = now;
-        eventAdded = true;
-      }
-
-      persistDailyReport(eventAdded);
-      if (selectedReportDate === report.date) renderDailyReport();
     }
 
-    function exportDailyReport() {
-      let report;
-      try {
-        report = selectedReportDate === dailyReport.date
-          ? dailyReport
-          : loadDailyReport(selectedReportDate);
-      } catch (error) {
-        reportStorageError = 'Raportul selectat nu a putut fi exportat.';
-        console.error('Eroare la pregătirea raportului:', error);
-        refreshReportStatus();
-        return;
-      }
+    function clearLocalProfileTrips() {
+      if (!confirm('Ștergi istoricul local de curse pentru profilul selectat?')) return;
+      saveProfileTrips(activeProfileId, []);
+      renderProfileDashboard();
+    }
 
-      const exportData = {
-        schemaVersion: 1,
-        profile: {
-          id: report.profileId,
-          label: report.profileLabel
+    function exportCloudPayload() {
+      const trips = getProfileTrips(activeProfileId);
+      const baseRon = Math.max(0.5, Number(document.getElementById('baseUnlockInput').value || 5.0));
+      const decision = computePricingDecision(trips, baseRon);
+      const profile = profiles.find((p) => p.id === activeProfileId) || profiles[0];
+
+      const payload = {
+        schema: 'petcupilot.cloud-pricing-sync.v1',
+        syncedAt: new Date().toISOString(),
+        riderProfile: profile,
+        adaptiveUnlockPricing: {
+          baseUnlockFeeRon: baseRon,
+          rollingRiskScore100: decision.rollingScore,
+          nextUnlockMultiplier: decision.multiplier,
+          nextUnlockFeeRon: decision.nextPriceRon,
+          tier: decision.tierLabel
         },
-        date: report.date,
-        generatedAt: new Date().toISOString(),
-        summary: {
-          sampleCount: report.sampleCount,
-          firstSampleAt: report.firstSampleAt,
-          lastSampleAt: report.lastSampleAt,
-          averageEstimatedMu: report.sampleCount
-            ? Number((report.muTotal / report.sampleCount).toFixed(3))
-            : null,
-          minimumEstimatedMu: report.minMu,
-          alertEpisodes: report.alertEvents.length,
-          alertSamples: report.alertSamples,
-          possibleImpactEvents: report.impactEvents.length,
-          averageGpsSpeedKmh: report.gpsSpeedSamples
-            ? Number((report.gpsSpeedTotal / report.gpsSpeedSamples).toFixed(2))
-            : null,
-          maximumGpsSpeedKmh: report.maxGpsSpeed
-        },
-        events: {
-          alerts: report.alertEvents.map((event) => ({
-            timestamp: event.timestamp,
-            surface: event.surface,
-            mu: event.mu,
-            roll: event.roll,
-            speedAtAlertKmh: event.speedAtAlertKmh,
-            speedAfter5sKmh: event.speedAfter5sKmh,
-            followUpAt: event.followUpAt
-          })),
-          possibleImpacts: report.impactEvents
-        },
-        discountAssessment: {
-          status: 'not_calculated',
-          score: null
+        predictiveMaintenance: {
+          inspectionRecommended: decision.maintFlag,
+          summary: decision.maintText
         },
         privacy: {
-          storedLocally: true,
-          sentToServer: false,
-          preciseGpsCoordinatesCollected: false
+          gpsCoordinatesCollected: false,
+          transferChannel: 'USB_DOCK_SERIAL'
         },
-        notes: [
-          'Impacturile detectate sunt evenimente posibile, nu accidente confirmate.',
-          'Viteza după alertă este un indicator brut; nu se interpretează automat ca respectare a instrucțiunilor.',
-          'Pragul IMU pentru impact necesită calibrare pe bicicletă.'
-        ]
+        trips
       };
 
-      const blob = new Blob([JSON.stringify(exportData, null, 2)], {
-        type: 'application/json'
-      });
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `petcopilot-report-${report.date}.json`;
-      link.click();
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `petcupilot-cloud-sync-${profile.id}.json`;
+      a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    function clearDailyReports() {
-      if (!confirm(`Ștergi rapoartele locale pentru ${activeProfile.label}?`)) return;
+    let statusReceived = false;
 
-      try {
-        const keys = [];
-        const profilePrefix = `${reportStoragePrefix}${activeProfile.id}.`;
-        for (let index = 0; index < localStorage.length; index++) {
-          const key = localStorage.key(index);
-          if (key && key.startsWith(profilePrefix)) keys.push(key);
+    // ---------------- USB WEB SERIAL PROTOCOL ENGINE ----------------
+    function dispatchSerialLine(line) {
+      const trimmed = line.replace(/\r$/, '');
+
+      if (trimmed.startsWith('[READY]') && usbConnected && !statusReceived) {
+        sendCommand('LIVE OFF');
+        sendCommand('STATUS');
+      }
+
+      // Auto-parse STATUS responses to update top badge
+      if (trimmed.startsWith('{"mode":') && trimmed.includes('"mpuOk"')) {
+        try {
+          const st = JSON.parse(trimmed);
+          statusReceived = true;
+          document.getElementById('deviceBadge').textContent =
+            `Mod: ${st.mode} • ML:${st.modelTrained ? 'ANTRENAT' : 'BAZĂ'} • SD:${st.sdOk ? 'OK' : 'ERR'}`;
+        } catch (_) {}
+      }
+
+      for (const w of lineWaiters) {
+        w(trimmed);
+      }
+    }
+
+    async function sendCommand(cmd) {
+      if (isHttpBridge) {
+        const res = await fetch(`/api/cmd?c=${encodeURIComponent(cmd)}`, { method: 'POST' });
+        const json = await res.json();
+        if (json.bridge) applyBridgeStatus(json.bridge);
+        return;
+      }
+      if (!writer) return;
+      await writer.write(new TextEncoder().encode(cmd + '\n'));
+      if (cmd.startsWith('MODE')) {
+        setTimeout(() => sendCommand('STATUS'), 250);
+      }
+    }
+
+    function applyBridgeStatus(info) {
+      const badge = document.getElementById('connBadge');
+      usbConnected = Boolean(info && info.connected);
+      setUsbUiEnabled(usbConnected);
+      if (usbConnected) {
+        badge.textContent = `USB DOCK (${info.port || '/dev/ttyUSB0'})`;
+        badge.classList.add('live');
+        if (info.status) {
+          const st = info.status;
+          document.getElementById('deviceBadge').textContent =
+            `Mod: ${st.mode} • ML:${st.modelTrained ? 'ANTRENAT' : 'BAZĂ'} • SD:${st.sdOk ? 'OK' : 'ERR'}`;
         }
-        keys.forEach((key) => localStorage.removeItem(key));
-        dailyReport = createDailyReport(getLocalDateKey(new Date()));
-        selectedReportDate = dailyReport.date;
-        lastReportPersistAt = 0;
-        reportStorageError = null;
-        updateReportDateOptions(selectedReportDate);
-        renderDailyReport();
-      } catch (error) {
-        reportStorageError = 'Nu s-au putut șterge toate rapoartele locale.';
-        console.error('Eroare la ștergerea rapoartelor:', error);
-        refreshReportStatus();
+      } else {
+        badge.textContent = info?.error ? 'ESP32 DECONECTAT' : 'AȘTEPTARE ESP32 USB';
+        badge.classList.remove('live');
+        document.getElementById('deviceBadge').textContent = info?.error || 'Status: Deconectat';
       }
     }
 
-    function initializeDailyReports() {
-      reportConsentInput.checked = false;
+    async function pollBridgeStatus() {
       try {
-        loadProfiles();
-        migrateLegacyReports();
-        reportConsent = localStorage.getItem(getReportConsentKey(activeProfile.id)) === 'true';
-        dailyReport = loadDailyReport(getLocalDateKey(new Date()));
-        selectedReportDate = dailyReport.date;
-        reportConsentInput.checked = reportConsent;
-        updateReportDateOptions(selectedReportDate);
-      } catch (error) {
-        reportStorageError = 'Stocarea locală nu este disponibilă; datele nu vor persista după închiderea paginii.';
-        console.error('Eroare la inițializarea rapoartelor locale:', error);
+        const res = await fetch('/api/bridge', { cache: 'no-store' });
+        const info = await res.json();
+        applyBridgeStatus(info);
+      } catch (_) {
+        applyBridgeStatus({ connected: false, error: 'Pornește python3 usb_bridge.py' });
       }
-      renderDailyReport();
     }
 
-    reportConsentInput.addEventListener('change', () => {
-      reportConsent = reportConsentInput.checked;
-      try {
-        localStorage.setItem(
-          getReportConsentKey(activeProfile.id),
-          reportConsent ? 'true' : 'false'
-        );
-        reportStorageError = null;
-      } catch (error) {
-        reportStorageError = 'Preferința nu poate fi salvată; jurnalul va rămâne doar în memorie.';
-        console.error('Eroare la salvarea consimțământului:', error);
-      }
-      refreshReportStatus();
-    });
+    // Idle-based timeout: resets on EVERY incoming line so large 200 Hz CSVs never time out mid-stream
+    function collectUntilMarker(startCmd, beginPrefix, endMarker, idleTimeoutMs = 8000, onProgress = null) {
+      return new Promise(async (resolve, reject) => {
+        let capturing = !beginPrefix;
+        let beginLine = '';
+        const collected = [];
+        let timer = null;
 
-    reportProfileSelect.addEventListener('change', () => {
-      if (isConnected) {
-        reportProfileSelect.value = activeProfile.id;
-        return;
-      }
+        function resetIdleTimer() {
+          if (timer) clearTimeout(timer);
+          timer = setTimeout(() => {
+            lineWaiters = lineWaiters.filter((fn) => fn !== onLine);
+            reject(new Error(`Timeout (fără date ${idleTimeoutMs / 1000}s) la comanda USB: ${startCmd}`));
+          }, idleTimeoutMs);
+        }
 
-      const nextProfile = profiles.find((profile) => profile.id === reportProfileSelect.value);
-      if (!nextProfile) {
-        reportProfileSelect.value = activeProfile.id;
-        return;
-      }
+        function onLine(line) {
+          resetIdleTimer();
+          if (line.startsWith('===ERROR ')) {
+            clearTimeout(timer);
+            lineWaiters = lineWaiters.filter((fn) => fn !== onLine);
+            reject(new Error(line));
+            return;
+          }
+          if (!capturing && beginPrefix && line.startsWith(beginPrefix)) {
+            capturing = true;
+            beginLine = line;
+            return;
+          }
+          if (capturing && line === endMarker) {
+            clearTimeout(timer);
+            lineWaiters = lineWaiters.filter((fn) => fn !== onLine);
+            resolve({ beginLine, lines: collected });
+            return;
+          }
+          if (capturing) {
+            collected.push(line);
+            if (onProgress && collected.length % 200 === 0) {
+              onProgress(collected.length);
+            }
+          }
+        }
 
-      persistDailyReport(true);
-      activeProfile = nextProfile;
-      try {
-        localStorage.setItem(activeReportProfileKey, activeProfile.id);
-        reportConsent = localStorage.getItem(getReportConsentKey(activeProfile.id)) === 'true';
-        dailyReport = loadDailyReport(getLocalDateKey(new Date()));
-        selectedReportDate = dailyReport.date;
-        lastReportPersistAt = 0;
-        reportStorageError = null;
-        reportConsentInput.checked = reportConsent;
-        updateReportDateOptions(selectedReportDate);
-      } catch (error) {
-        reportStorageError = 'Nu s-a putut încărca raportul profilului selectat.';
-        console.error('Eroare la schimbarea profilului:', error);
-        dailyReport = createDailyReport(getLocalDateKey(new Date()));
-        selectedReportDate = dailyReport.date;
-        reportConsent = false;
-        reportConsentInput.checked = false;
-      }
-      renderDailyReport();
-    });
-
-    addProfileButton.addEventListener('click', () => {
-      if (isConnected) return;
-
-      persistDailyReport(true);
-      const nextNumber = profiles.reduce((largest, profile) => {
-        const number = Number(profile.id.slice('rider-'.length));
-        return Math.max(largest, number);
-      }, 0) + 1;
-      const profile = {
-        id: `rider-${nextNumber}`,
-        label: `Utilizator ${nextNumber}`
-      };
-
-      try {
-        const updatedProfiles = [...profiles, profile];
-        localStorage.setItem(reportProfilesKey, JSON.stringify(updatedProfiles));
-        profiles = updatedProfiles;
-        activeProfile = profile;
-        reportConsent = false;
-        reportConsentInput.checked = false;
-        dailyReport = createDailyReport(getLocalDateKey(new Date()));
-        selectedReportDate = dailyReport.date;
-        lastReportPersistAt = 0;
-        reportStorageError = null;
-        populateProfileOptions();
-        updateReportDateOptions(selectedReportDate);
-        renderDailyReport();
-      } catch (error) {
-        reportStorageError = 'Nu s-a putut salva profilul local.';
-        console.error('Eroare la crearea profilului:', error);
-        refreshReportStatus();
-        return;
-      }
-
-      try {
-        localStorage.setItem(activeReportProfileKey, profile.id);
-      } catch (error) {
-        reportStorageError = 'Profilul este activ doar până la închiderea paginii.';
-        console.error('Eroare la salvarea profilului activ:', error);
-        refreshReportStatus();
-      }
-    });
-
-    deleteProfileButton.addEventListener('click', () => {
-      if (isConnected || profiles.length <= 1) return;
-      if (!confirm(`Ștergi profilul ${activeProfile.label} și toate rapoartele lui locale? Acțiunea nu poate fi anulată.`)) return;
-
-      const deletedProfile = activeProfile;
-      const nextProfiles = profiles.filter((profile) => profile.id !== deletedProfile.id);
-      const nextActiveProfile = nextProfiles[0];
-      const reportPrefix = `${reportStoragePrefix}${deletedProfile.id}.`;
-      const reportKeys = [];
-
-      for (let index = 0; index < localStorage.length; index++) {
-        const key = localStorage.key(index);
-        if (key && key.startsWith(reportPrefix)) reportKeys.push(key);
-      }
-
-      try {
-        reportKeys.forEach((key) => localStorage.removeItem(key));
-        localStorage.removeItem(getReportConsentKey(deletedProfile.id));
-        localStorage.setItem(reportProfilesKey, JSON.stringify(nextProfiles));
-        localStorage.setItem(activeReportProfileKey, nextActiveProfile.id);
-
-        profiles = nextProfiles;
-        activeProfile = nextActiveProfile;
-        reportConsent = localStorage.getItem(getReportConsentKey(activeProfile.id)) === 'true';
-        reportConsentInput.checked = reportConsent;
-        dailyReport = loadDailyReport(getLocalDateKey(new Date()));
-        selectedReportDate = dailyReport.date;
-        lastReportPersistAt = 0;
-        reportStorageError = null;
-        populateProfileOptions();
-        updateReportDateOptions(selectedReportDate);
-        renderDailyReport();
-      } catch (error) {
-        reportStorageError = 'Profilul sau unele rapoarte locale nu au putut fi șterse complet.';
-        console.error('Eroare la ștergerea profilului:', error);
-        refreshReportStatus();
-      }
-    });
-
-    reportDateSelect.addEventListener('change', () => {
-      selectedReportDate = reportDateSelect.value;
-      renderDailyReport();
-    });
-
-    document.getElementById('downloadReportBtn').addEventListener('click', exportDailyReport);
-    document.getElementById('clearReportsBtn').addEventListener('click', clearDailyReports);
-    window.addEventListener('pagehide', () => persistDailyReport(true));
-
-    // Actualizează toate elementele vizuale pe baza pachetului JSON primit
-    function updateDashboard(data) {
-      recordDailyTelemetry({
-        mu: Number(data.mu ?? 0.84),
-        surface: data.surface || 'DRY_ASPHALT',
-        roll: Number(data.roll ?? 0),
-        speedKmh: Number(data.speed ?? 0),
-        gpsValid: data.gpsValid === true || Number(data.gpsValid) === 1,
-        impactG: Number(data.impactG ?? 0),
-        impact: Number(data.impact ?? 0),
-        alert: Number(data.alert ?? 0)
+        resetIdleTimer();
+        lineWaiters.push(onLine);
+        try {
+          await sendCommand(startCmd);
+        } catch (err) {
+          clearTimeout(timer);
+          lineWaiters = lineWaiters.filter((fn) => fn !== onLine);
+          reject(err);
+        }
       });
     }
-    // Conexiune USB Web Serial cu ESP32
-    async function connectSerial() {
-      if (isConnected) return;
+
+    async function syncFleetTripsUsb() {
+      if (!usbConnected) return;
+      const statusEl = document.getElementById('syncStatus');
+      const btn = document.getElementById('syncTripsBtn');
+      btn.disabled = true;
+      statusEl.textContent = 'Se descarcă cursele de pe MicroSD prin USB...';
+
+      try {
+        let newSummaries = [];
+        let clearedOnSd = false;
+
+        if (isHttpBridge) {
+          const clearQ = document.getElementById('autoClearSdTrips').checked ? '1' : '0';
+          const res = await fetch(`/api/sync?clear=${clearQ}`, { method: 'POST' });
+          const json = await res.json();
+          if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+          newSummaries = json.summaries || [];
+          clearedOnSd = Boolean(json.cleared);
+        } else {
+          await sendCommand('LIVE OFF');
+          const { lines } = await collectUntilMarker('SYNC', '===BEGIN_FLEET_SYNC===', '===END_FLEET_SYNC===', 8000);
+          for (const l of lines) {
+            const t = l.trim();
+            if (!t.startsWith('{') || !t.endsWith('}')) continue;
+            try {
+              const obj = JSON.parse(t);
+              if (obj.type === 'trip_summary') newSummaries.push(obj);
+            } catch (_) {}
+          }
+          if (newSummaries.length > 0 && document.getElementById('autoClearSdTrips').checked) {
+            await sendCommand('CLEAR_TRIPS');
+            clearedOnSd = true;
+          }
+        }
+
+        if (newSummaries.length === 0) {
+          statusEl.textContent = 'Nu există curse noi închise (/fleet_trips.jsonl) pe cardul MicroSD.';
+          return;
+        }
+
+        const existing = getProfileTrips(activeProfileId);
+        newSummaries.forEach((s) => {
+          s.syncedAt = new Date().toISOString();
+          existing.push(s);
+        });
+        saveProfileTrips(activeProfileId, existing);
+        renderProfileDashboard();
+
+        let msg = `Sincronizare reușită: ${newSummaries.length} curse importate rapid pentru ${activeProfileId}.`;
+        if (clearedOnSd) msg += ' Jurnalul de curse de pe SD a fost golit.';
+        statusEl.textContent = msg;
+      } catch (err) {
+        statusEl.textContent = `Eroare sincronizare USB: ${err.message}`;
+      } finally {
+        btn.disabled = !usbConnected;
+      }
+    }
+
+    async function listSdFilesUsb() {
+      if (!usbConnected) return;
+      const csvStatus = document.getElementById('csvStatus');
+      const ul = document.getElementById('csvFilesList');
+      ul.textContent = '';
+      discoveredCsvFiles = [];
+      csvStatus.textContent = 'Se citește lista fișierelor de pe MicroSD...';
+
+      try {
+        let files = [];
+        if (isHttpBridge) {
+          const res = await fetch('/api/files', { cache: 'no-store' });
+          const json = await res.json();
+          if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+          files = json.files || [];
+        } else {
+          await sendCommand('LIVE OFF');
+          const { lines } = await collectUntilMarker('LIST', '===BEGIN_LIST===', '===END_LIST===', 8000);
+          for (const l of lines) {
+            if (l.startsWith('{') && l.endsWith('}')) {
+              try { files.push(JSON.parse(l)); } catch (_) {}
+            }
+          }
+        }
+
+        const csvs = files.filter((f) => String(f.name).startsWith('/ride_') && String(f.name).endsWith('.csv'));
+        discoveredCsvFiles = csvs.map((f) => f.name);
+        document.getElementById('downloadAllCsvBtn').disabled = discoveredCsvFiles.length === 0;
+
+        if (files.length === 0) {
+          csvStatus.textContent = 'Cardul MicroSD este gol.';
+          return;
+        }
+
+        files.forEach((f) => {
+          const li = document.createElement('li');
+          const kb = (Number(f.bytes || 0) / 1024).toFixed(1);
+          const span = document.createElement('span');
+          span.textContent = `${f.name} (${kb} KB)`;
+          const dlBtn = document.createElement('button');
+          dlBtn.className = 'secondary';
+          dlBtn.textContent = isHttpBridge ? 'Salvează în ml/rides/' : 'Descarcă prin USB';
+          dlBtn.onclick = () => downloadSingleSdFile(f.name);
+          li.appendChild(span);
+          li.appendChild(dlBtn);
+          ul.appendChild(li);
+        });
+
+        csvStatus.textContent = `Găsite ${csvs.length} clipuri CSV ML (${files.length} fișiere totale pe SD).`;
+      } catch (err) {
+        csvStatus.textContent = `Eroare listare SD: ${err.message}`;
+      }
+    }
+
+    async function downloadSingleSdFile(sdPath) {
+      const csvStatus = document.getElementById('csvStatus');
+      csvStatus.textContent = `Se transferă ${sdPath} prin USB...`;
+      if (isHttpBridge) {
+        const res = await fetch(`/api/pull_csv?name=${encodeURIComponent(sdPath)}`, { method: 'POST' });
+        const json = await res.json();
+        if (!res.ok) {
+          csvStatus.textContent = `Eroare: ${json.error || res.status}`;
+          return;
+        }
+        const info = (json.saved || [])[0];
+        csvStatus.textContent = info
+          ? `Salvat direct în ${info.path} (${info.lines} linii)!`
+          : `Transfer complet pentru ${sdPath}.`;
+        return;
+      }
+
+      const { lines } = await collectUntilMarker(
+        `GET ${sdPath}`,
+        '===BEGIN_FILE ',
+        '===END_FILE===',
+        8000,
+        (count) => { csvStatus.textContent = `Se transferă ${sdPath} prin USB... (${count} linii primite)`; }
+      );
+      if (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
+      const content = lines.join('\n') + '\n';
+      const blob = new Blob([content], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = sdPath.replace(/^\//, '');
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      csvStatus.textContent = `Descărcat ${sdPath} (${lines.length} linii).`;
+    }
+
+    async function downloadAllRideCsvs() {
+      const dlAllBtn = document.getElementById('downloadAllCsvBtn');
+      dlAllBtn.disabled = true;
+      try {
+        if (isHttpBridge) {
+          document.getElementById('csvStatus').textContent =
+            `Se transferă toate cele ${discoveredCsvFiles.length} fișiere CSV direct în ml/rides/ prin USB...`;
+          const res = await fetch('/api/pull_csv?all=1', { method: 'POST' });
+          const json = await res.json();
+          if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+          document.getElementById('csvStatus').textContent =
+            `Salvate ${(json.saved || []).length} fișiere CSV direct în ml/rides/! Acum poți rula: python3 ml/train_and_export.py --data-dir ml/rides`;
+          return;
+        }
+        document.getElementById('csvStatus').textContent =
+          'Începe descărcarea în lot — dacă browserul cere permisiune pentru „Multiple downloads”, apasă Allow!';
+        for (let i = 0; i < discoveredCsvFiles.length; i++) {
+          await downloadSingleSdFile(discoveredCsvFiles[i]);
+          await new Promise((r) => setTimeout(r, 550));
+        }
+        document.getElementById('csvStatus').textContent =
+          `Toate cele ${discoveredCsvFiles.length} fișiere CSV au fost salvate în Downloads!`;
+      } catch (err) {
+        document.getElementById('csvStatus').textContent = `Eroare transfer CSV: ${err.message}`;
+      } finally {
+        dlAllBtn.disabled = !usbConnected || discoveredCsvFiles.length === 0;
+      }
+    }
+
+    async function clearSdRidesUsb() {
+      if (!confirm('Ștergi toate fișierele /ride_*.csv de pe cardul MicroSD?')) return;
+      if (isHttpBridge) {
+        await fetch('/api/clear_rides', { method: 'POST' });
+      } else {
+        await sendCommand('CLEAR_RIDES');
+      }
+      setTimeout(listSdFilesUsb, 500);
+    }
+
+    function setUsbUiEnabled(enabled) {
+      document.getElementById('syncTripsBtn').disabled = !enabled;
+      document.getElementById('listFilesBtn').disabled = !enabled;
+      document.getElementById('clearRidesBtn').disabled = !enabled;
+      document.getElementById('modeTrainBtn').disabled = !enabled;
+      document.getElementById('modeFleetBtn').disabled = !enabled;
+      if (!enabled) document.getElementById('downloadAllCsvBtn').disabled = true;
+    }
+
+    async function disconnectUsbDock() {
+      try {
+        if (writer) { writer.releaseLock(); writer = null; }
+        if (reader) { await reader.cancel(); reader = null; }
+        if (port) { await port.close(); port = null; }
+      } catch (_) {}
+      usbConnected = false;
+      setUsbUiEnabled(false);
+      const badge = document.getElementById('connBadge');
+      badge.textContent = 'ESP32 DECONECTAT';
+      badge.classList.remove('live');
+      document.getElementById('connectBtn').textContent = 'Conectează ESP32 pe USB';
+    }
+
+    async function toggleUsbDock() {
+      if (isHttpBridge) {
+        await pollBridgeStatus();
+        return;
+      }
+      if (usbConnected) {
+        await disconnectUsbDock();
+        return;
+      }
       if (!('serial' in navigator)) {
-        alert('Folosește Google Chrome sau Microsoft Edge pentru conexiunea USB cu ESP32.');
+        alert('Pentru Firefox, pornește `python3 usb_bridge.py` în terminal și deschide http://127.0.0.1:8080/raport-zilnic.html');
         return;
       }
 
       try {
-        const port = await navigator.serial.requestPort();
+        port = await navigator.serial.requestPort();
         await port.open({ baudRate: 115200 });
-        isConnected = true;
-        populateProfileOptions();
+        usbConnected = true;
+        writer = port.writable.getWriter();
 
         const badge = document.getElementById('connBadge');
-        badge.textContent = 'LIVE USB (ESP32)';
+        badge.textContent = 'USB DOCK CONECTAT';
         badge.classList.add('live');
-        const connectButton = document.getElementById('connectBtn');
-        connectButton.textContent = 'Conectat ✓';
-        connectButton.disabled = true;
+        document.getElementById('connectBtn').textContent = 'Deconectează USB';
+        setUsbUiEnabled(true);
+        document.getElementById('syncStatus').textContent = 'ESP32 conectat pe USB. Apasă „Sincronizează Cursele de pe SD (USB)”.';
+        document.getElementById('csvStatus').textContent = 'ESP32 conectat pe USB. Apasă „Listează Fișiere SD (USB)” pentru clipurile ML.';
 
-        const textDecoder = new TextDecoderStream();
-        port.readable.pipeTo(textDecoder.writable);
-        const reader = textDecoder.readable.getReader();
+        statusReceived = false;
+        setTimeout(async () => {
+          if (usbConnected && !statusReceived) {
+            await sendCommand('LIVE OFF');
+            await sendCommand('STATUS');
+          }
+        }, 1050);
+        setTimeout(async () => {
+          if (usbConnected && !statusReceived) {
+            await sendCommand('LIVE OFF');
+            await sendCommand('STATUS');
+          }
+        }, 1950);
+
+        const decoder = new TextDecoderStream();
+        port.readable.pipeTo(decoder.writable).catch(() => {});
+        reader = decoder.readable.getReader();
 
         let buffer = '';
-        while (true) {
+        while (usbConnected) {
           const { value, done } = await reader.read();
           if (done) break;
           buffer += value;
           const lines = buffer.split('\n');
           buffer = lines.pop();
- 
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
-              try {
-                const json = JSON.parse(trimmed);
-                updateDashboard(json);
-              } catch (e) {
-                // Ignoră liniile incomplete la conectare
-              }
-            }
-          }
+          for (const l of lines) dispatchSerialLine(l);
         }
       } catch (err) {
-        console.error('Eroare Serial:', err);
+        console.error('USB Serial error:', err);
       } finally {
-        isConnected = false;
-        populateProfileOptions();
-        const badge = document.getElementById('connBadge');
-        badge.textContent = 'ESP32 deconectat';
-        badge.classList.remove('live');
-        const connectButton = document.getElementById('connectBtn');
-        connectButton.textContent = 'Connect ESP32 (USB)';
-        connectButton.disabled = false;
+        if (usbConnected) await disconnectUsbDock();
       }
     }
 
-    initializeDailyReports();
+    // ---------------- EVENT LISTENERS ----------------
+    document.getElementById('profileSelect').addEventListener('change', (e) => {
+      activeProfileId = e.target.value;
+      renderProfileDashboard();
+    });
+
+    document.getElementById('baseUnlockInput').addEventListener('input', renderProfileDashboard);
+
+    document.getElementById('addProfileBtn').addEventListener('click', () => {
+      const nextIdx = profiles.length + 1;
+      const p = { id: `rider-${nextIdx}`, label: `Utilizator ${nextIdx}` };
+      profiles.push(p);
+      localStorage.setItem(STORAGE_PROFILES_KEY, JSON.stringify(profiles));
+      activeProfileId = p.id;
+      loadProfiles();
+      renderProfileDashboard();
+    });
+
+    loadProfiles();
+    renderProfileDashboard();
+    if (isHttpBridge) {
+      document.getElementById('connectBtn').textContent = 'Reverifică USB';
+      pollBridgeStatus();
+      bridgeStatusTimer = setInterval(pollBridgeStatus, 2500);
+    }
   </script>
 </body>
 </html>
