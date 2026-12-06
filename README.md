@@ -12,7 +12,9 @@ Petcupilot is an autonomous, GDPR-safe Edge-AI driver-risk and fleet-telemetry u
 - [`firmware/petcupilot/model_rf.h`](firmware/petcupilot/model_rf.h) — Pluggable Edge-AI model header (auto-overwritten with trained Shallow Random Forest trees by `ml/train_and_export.py`).
 - [`ml/train_and_export.py`](ml/train_and_export.py) — Zero-dependency Python TinyML trainer, `GroupKFold` validator, baseline comparator, and pure-C header generator.
 - [`index.html`](index.html) — Live 5 Hz Edge-AI Driver Risk, Grip ($\mu$), & IMU Monitor over **USB Web Serial**.
-- [`raport-zilnic.html`](raport-zilnic.html) — **USB Dock Sync, Future-Unlock Adaptive Pricing & ML CSV Downloader** (pure browser Web Serial).
+- [`raport-zilnic.html`](raport-zilnic.html) — **USB Dock Sync, Future-Unlock Adaptive Pricing & ML CSV Downloader** (pure browser Web Serial / `usb_bridge.py`).
+- [`usb_bridge.py`](usb_bridge.py) — Zero-dependency Python USB serial bridge (enables Firefox & all browsers without Web Serial).
+- [`TRAINING_DATA_GUIDE.md`](TRAINING_DATA_GUIDE.md) — Step-by-step guide for gathering `200 Hz` labeled clips, offloading CSVs, training, and re-flashing.
 - [`DEMO_AND_PITCH.md`](DEMO_AND_PITCH.md) — Stage demo playbook, testbed notes, and business/GDPR defense.
 
 ---
